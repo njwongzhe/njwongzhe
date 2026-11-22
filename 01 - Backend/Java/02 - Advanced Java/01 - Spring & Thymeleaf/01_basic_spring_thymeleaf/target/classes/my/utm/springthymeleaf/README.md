@@ -166,3 +166,27 @@ public String submitFormAttributes(
     return "02_thymeleaf_template/02_template_attributes/07_form_attributes";
 }
 ```
+
+<br />
+
+### 3.5 - Service Layer & Transactions
+
+- `@Transactional` : Wraps a `@Service` method (or class) in a database transaction so all repository writes commit together, or roll back automatically if a `RuntimeException` is thrown.
+```java
+@Service
+public class DemoItemService {
+
+    // All database writes inside this method run in a single atomic transaction.
+    // Throws RuntimeException -> automatic rollback; completes normally -> commit.
+    @Transactional
+    public DemoItem transferOrCreate(DemoItem item) {
+        return repository.save(item);
+    }
+
+    // Optimize read-only queries by skipping dirty checking.
+    @Transactional(readOnly = true)
+    public List<DemoItem> getAllItems() {
+        return repository.findAll();
+    }
+}
+```

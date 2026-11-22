@@ -53,6 +53,12 @@
 			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
 
+		<!-- Spring Transaction Management (@Transactional) -->
+		<dependency>
+			<groupId>org.springframework</groupId>
+			<artifactId>spring-tx</artifactId>
+		</dependency>
+
 		<!-- Spring Boot DevTools For Automatic Restart And Live Reload -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
