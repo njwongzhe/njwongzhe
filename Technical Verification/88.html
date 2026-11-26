@@ -1,0 +1,2934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>星海巡礼 · 全天 88 星座交互星图 | Starfield Atlas</title>
+<style>
+  :root {
+    --bg-deep: #05070c;
+    --bg-mid: #0b0e16;
+    --panel-bg: rgba(14, 17, 24, 0.84);
+    --panel-bg-elevated: rgba(20, 24, 34, 0.94);
+    --panel-border: rgba(255, 255, 255, 0.08);
+    --panel-border-hover: rgba(255, 255, 255, 0.16);
+    --accent: #94b4d1;
+    --accent-strong: #b8cde0;
+    --accent-soft: rgba(148, 180, 209, 0.14);
+    --warm: #d4b982;
+    --warm-soft: rgba(212, 185, 130, 0.12);
+    --text-main: #e6eaf0;
+    --text-muted: #8b95a5;
+    --text-dim: #5c6575;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #0e131d 0%, #080b12 68%, #05070c 100%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    user-select: none;
+  }
+
+  /* 主星空画布 */
+  #skyCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    z-index: 1;
+    touch-action: none;
+  }
+  #skyCanvas:active {
+    cursor: grabbing;
+  }
+
+  /* 顶部导航栏 */
+  .top-bar {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    height: 48px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 12px;
+    z-index: 20;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--panel-border);
+    color: var(--accent-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand-text {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .brand-title {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-main);
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: none;
+    white-space: nowrap;
+  }
+  @media (min-width: 980px) {
+    .brand-sub { display: inline-block; margin-left: 10px; }
+  }
+
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .mode-switch {
+    display: flex;
+    background: rgba(8, 10, 16, 0.72);
+    border: 1px solid var(--panel-border);
+    border-radius: 9px;
+    padding: 2px;
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+  .mode-btn:hover:not(.active) {
+    color: var(--text-main);
+  }
+  .mode-btn.active {
+    background: rgba(255, 255, 255, 0.11);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--panel-border);
+    color: var(--text-main);
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+  }
+  .icon-btn:hover {
+    border-color: var(--panel-border-hover);
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .icon-btn.active {
+    border-color: rgba(148, 180, 209, 0.35);
+    background: var(--accent-soft);
+    color: #f1f5f9;
+  }
+
+  /* 左侧控制与过滤器面板 */
+  .sidebar-left {
+    position: fixed;
+    top: 70px;
+    left: 12px;
+    bottom: 12px;
+    width: 288px;
+    max-width: calc(100vw - 24px);
+    background: var(--panel-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    z-index: 18;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 36px rgba(0, 0, 0, 0.55);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s;
+  }
+  .sidebar-left.collapsed {
+    transform: translateX(calc(-100% - 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sidebar-scroll {
+    padding: 14px;
+    overflow-y: auto;
+    flex: 1;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+  }
+  .sidebar-scroll::-webkit-scrollbar { width: 5px; }
+  .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 4px; }
+
+  /* 搜索框 */
+  .search-box {
+    position: relative;
+    margin-bottom: 14px;
+  }
+  .search-input {
+    width: 100%;
+    background: rgba(8, 10, 16, 0.72);
+    border: 1px solid var(--panel-border);
+    border-radius: 9px;
+    padding: 8px 30px 8px 32px;
+    color: var(--text-main);
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .search-input::placeholder { color: var(--text-dim); }
+  .search-input:focus {
+    border-color: rgba(148, 180, 209, 0.45);
+    box-shadow: 0 0 0 2px rgba(148, 180, 209, 0.12);
+  }
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+  }
+  .search-clear {
+    position: absolute;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-muted);
+    font-size: 10px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .search-clear:hover { background: rgba(255, 255, 255, 0.16); color: var(--text-main); }
+  .search-clear.visible { display: flex; }
+
+  .search-results {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    max-height: 240px;
+    overflow-y: auto;
+    background: var(--panel-bg-elevated);
+    border: 1px solid var(--panel-border-hover);
+    border-radius: 10px;
+    z-index: 40;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+    display: none;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+  .search-results::-webkit-scrollbar { width: 5px; }
+  .search-results::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 4px; }
+  .search-results.open { display: block; }
+  .search-item {
+    padding: 8px 11px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    transition: background 0.15s;
+  }
+  .search-item:last-child { border-bottom: none; }
+  .search-item:hover, .search-item.kb-active { background: rgba(255, 255, 255, 0.07); }
+  .search-item small { color: var(--text-muted); font-size: 11px; }
+
+  .section-title {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    margin: 15px 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .section-title:first-of-type { margin-top: 2px; }
+
+  /* 开关列表 */
+  .toggle-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .toggle-row:hover { background: rgba(255, 255, 255, 0.055); border-color: var(--panel-border); }
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-main);
+  }
+  .dot-swatch {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* 现代开关控件 */
+  .switch {
+    position: relative;
+    width: 32px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    transition: 0.22s;
+  }
+  .slider:before {
+    content: "";
+    position: absolute;
+    height: 12px;
+    width: 12px;
+    left: 3px;
+    bottom: 3px;
+    background: #d8dee8;
+    border-radius: 50%;
+    transition: 0.22s;
+  }
+  input:checked + .slider { background: rgba(148, 180, 209, 0.55); }
+  input:checked + .slider:before { transform: translateX(14px); background: #fff; }
+
+  /* 语言标签切换胶囊 */
+  .pill-group {
+    display: flex;
+    gap: 3px;
+    background: rgba(8, 10, 16, 0.65);
+    border: 1px solid var(--panel-border);
+    padding: 3px;
+    border-radius: 8px;
+    margin: 2px 0 4px;
+    transition: opacity 0.2s;
+  }
+  .pill-group.disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .pill-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 4px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .pill-btn.active {
+    background: rgba(255, 255, 255, 0.11);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* 星等滑块 */
+  .range-box {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 9px;
+    padding: 10px 11px;
+  }
+  .range-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .range-val {
+    color: var(--warm);
+    font-weight: 600;
+    font-size: 11px;
+    background: var(--warm-soft);
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent-strong);
+    border: 2px solid #0e1118;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+  .range-hint {
+    font-size: 10.5px;
+    color: var(--text-dim);
+    margin-top: 6px;
+  }
+
+  /* 文化/天文分类筛选标签 */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .cat-btn {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 8px 9px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    position: relative;
+  }
+  .cat-btn:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.055);
+    border-color: var(--panel-border-hover);
+  }
+  .cat-btn-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+  }
+  .cat-btn strong { color: var(--text-main); font-size: 11.5px; font-weight: 600; }
+  .cat-count {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 5px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cat-btn span.cat-desc { font-size: 10px; color: var(--text-dim); line-height: 1.3; }
+  .cat-btn.active {
+    background: var(--accent-soft);
+    border-color: rgba(148, 180, 209, 0.42);
+  }
+  .cat-btn.active strong { color: #fff; }
+  .cat-btn.active .cat-count {
+    background: rgba(148, 180, 209, 0.22);
+    color: #f1f5f9;
+  }
+
+  /* 右侧星座详情百科抽屉 */
+  .detail-drawer {
+    position: fixed;
+    top: 70px;
+    right: 12px;
+    bottom: 12px;
+    width: 368px;
+    max-width: calc(100vw - 24px);
+    background: rgba(13, 16, 23, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), -8px 12px 40px rgba(0, 0, 0, 0.65);
+    transform: translateX(calc(100% + 28px));
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .detail-drawer.open {
+    transform: translateX(0);
+  }
+
+  .drawer-header {
+    padding: 16px 18px 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid var(--panel-border);
+    position: relative;
+  }
+  .close-drawer {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--panel-border);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-muted);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .close-drawer:hover { background: rgba(255, 255, 255, 0.1); color: var(--text-main); border-color: var(--panel-border-hover); }
+
+  .drawer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .drawer-nav-group {
+    display: flex;
+    gap: 6px;
+  }
+  .mini-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--panel-border);
+    color: var(--text-main);
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 11.5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s;
+  }
+  .mini-btn:hover {
+    border-color: var(--panel-border-hover);
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+    padding-right: 34px;
+  }
+  .badge {
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-weight: 500;
+  }
+  .badge-iau { background: rgba(255, 255, 255, 0.06); color: var(--text-muted); border: 1px solid var(--panel-border); }
+  .badge-rank { background: rgba(255, 255, 255, 0.06); color: var(--text-muted); border: 1px solid var(--panel-border); }
+  .badge-zodiac { background: var(--warm-soft); color: var(--warm); border: 1px solid rgba(212, 185, 130, 0.25); }
+
+  .const-title-cn {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: #fff;
+  }
+  .const-title-latin {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .drawer-body {
+    padding: 15px 18px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+  .drawer-body::-webkit-scrollbar { width: 5px; }
+  .drawer-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 4px; }
+
+  .info-card {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .info-card-title {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .info-card p {
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #d5dce6;
+  }
+
+  /* 最亮星高亮卡 */
+  .brightest-box {
+    background: rgba(212, 185, 130, 0.05);
+    border: 1px solid rgba(212, 185, 130, 0.22);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .brightest-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
+  }
+  .brightest-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--warm);
+  }
+  .brightest-name {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #f4ead3;
+  }
+  .brightest-meta {
+    display: flex;
+    gap: 8px;
+    margin-top: 7px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .brightest-meta span {
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  /* 主要成员恒星列表 */
+  .star-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .star-chip {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .star-chip small { color: var(--text-muted); font-size: 10px; }
+
+  /* 天文 vs 占星对比卡 */
+  .zodiac-compare {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .compare-cell {
+    background: rgba(8, 10, 16, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 7px;
+    padding: 8px 10px;
+  }
+  .compare-cell label {
+    display: block;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+  .compare-cell strong {
+    font-size: 11.5px;
+    color: #e2e8f0;
+  }
+  .precession-note {
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .meta-item {
+    background: rgba(255, 255, 255, 0.025);
+    border-radius: 8px;
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .meta-item label {
+    display: block;
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+  .meta-item span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  /* 悬浮提示卡 (Hover Tooltip) */
+  .hover-tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--panel-bg-elevated);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border-hover);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    color: var(--text-main);
+    z-index: 50;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    display: none;
+    max-width: 245px;
+  }
+  .hover-tooltip .tt-title {
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+  .hover-tooltip .tt-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* 底部状态提示条 */
+  .bottom-hud {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border);
+    border-radius: 999px;
+    padding: 6px 15px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 6px 20px rgba(0, 0, 0, 0.4);
+  }
+  .bottom-hud strong { color: var(--text-main); font-weight: 600; }
+  #hudCoord { font-variant-numeric: tabular-nums; color: var(--text-main); }
+  .hud-sep {
+    width: 1px;
+    height: 11px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  /* 星空画布快捷控制悬浮条 */
+  .canvas-controls {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 19;
+    transition: right 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .canvas-controls.drawer-shifted {
+    right: 392px;
+  }
+  .ctrl-group {
+    background: var(--panel-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .ctrl-btn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .ctrl-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+  .ctrl-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
+  /* 概念科普模态窗 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 6, 10, 0.78);
+    backdrop-filter: blur(6px);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: #10141e;
+    border: 1px solid var(--panel-border-hover);
+    border-radius: 14px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 20px 22px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 20px 60px rgba(0, 0, 0, 0.8);
+  }
+  .modal-card h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+  .concept-block {
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    border-left: 2px solid var(--accent);
+  }
+  .concept-block:last-child { margin-bottom: 0; }
+  .concept-block h3 { font-size: 13.5px; margin-bottom: 5px; color: #f8fafc; font-weight: 600; }
+  .concept-block p { font-size: 12.5px; line-height: 1.65; color: var(--text-muted); }
+  .concept-block strong { color: var(--text-main); }
+
+  @media (max-width: 768px) {
+    .top-bar { padding: 0 10px; gap: 6px; }
+    .brand-icon { display: none; }
+    .brand-title { font-size: 13px; }
+    .mode-btn { padding: 5px 8px; font-size: 11px; }
+    .icon-btn { padding: 5px 8px; font-size: 11.5px; }
+    .hide-mobile { display: none; }
+    .sidebar-left { width: 280px; }
+    .detail-drawer {
+      width: 100%;
+      max-width: 100%;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      top: auto;
+      max-height: 74vh;
+      border-radius: 16px 16px 0 0;
+      transform: translateY(105%);
+    }
+    .detail-drawer.open { transform: translateY(0); }
+    .canvas-controls.drawer-shifted { right: 14px; }
+    .bottom-hud { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="skyCanvas"></canvas>
+
+<!-- 顶部导航栏 -->
+<header class="top-bar">
+  <div class="brand">
+    <button class="icon-btn active" id="toggleSidebarBtn" title="展开/收起过滤器面板">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      <span class="hide-mobile">图层</span>
+    </button>
+    <div class="brand-icon">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="2"/></svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-title">观星志 · 全天 88 星座</span>
+      <span class="brand-sub">IAU 天区边界 · 亮星目录 · 神话起源 · 天文与占星对照</span>
+    </div>
+  </div>
+
+  <div class="top-controls">
+    <div class="mode-switch">
+      <button class="mode-btn active" id="btnMode3D">3D 天球漫游</button>
+      <button class="mode-btn" id="btnMode2D">全天平面展开</button>
+    </div>
+    <button class="icon-btn" id="btnConceptHelp" title="了解星座的天文学与占星学概念">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span><span class="hide-mobile">星座</span>科普</span>
+    </button>
+  </div>
+</header>
+
+<!-- 左侧图层与筛选面板 -->
+<aside class="sidebar-left" id="sidebarLeft">
+  <div class="sidebar-scroll">
+    <!-- 搜索框 -->
+    <div class="search-box">
+      <span class="search-icon">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </span>
+      <input type="text" id="searchInput" class="search-input" placeholder="搜索星座、拉丁名或亮星 (按 / 聚焦)">
+      <button class="search-clear" id="searchClearBtn" title="清空搜索">✕</button>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <div class="section-title">
+      <span>核心构成图层</span>
+      <span style="font-size:10px;color:var(--text-dim);">实时叠加</span>
+    </div>
+    <div class="toggle-list">
+      <label class="toggle-row">
+        <span class="toggle-label"><span class="dot-swatch" style="background:#8aa9c9;"></span>星座连线 (Stick Figures)</span>
+        <span class="switch"><input type="checkbox" id="chkLines" checked><span class="slider"></span></span>
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label"><span class="dot-swatch" style="background:#7e8a9c;"></span>IAU 天区示意边界</span>
+        <span class="switch"><input type="checkbox" id="chkBounds" checked><span class="slider"></span></span>
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label"><span class="dot-swatch" style="background:#cbd5e1;"></span>星座名称标签</span>
+        <span class="switch"><input type="checkbox" id="chkConstNames" checked><span class="slider"></span></span>
+      </label>
+      <div class="pill-group" id="nameLangGroup">
+        <button class="pill-btn active" data-lang="cn">仅中文</button>
+        <button class="pill-btn" data-lang="both">中英双语</button>
+        <button class="pill-btn" data-lang="latin">拉丁学名</button>
+      </div>
+      <label class="toggle-row">
+        <span class="toggle-label"><span class="dot-swatch" style="background:#d4b982;"></span>恒星专名 (如天狼星/参宿四)</span>
+        <span class="switch"><input type="checkbox" id="chkStarNames" checked><span class="slider"></span></span>
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label"><span class="dot-swatch" style="background:#c4a76e;"></span>黄道线与太阳周年路径</span>
+        <span class="switch"><input type="checkbox" id="chkEcliptic" checked><span class="slider"></span></span>
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label"><span class="dot-swatch" style="background:#7a8aa6;"></span>天赤道与银河系光带</span>
+        <span class="switch"><input type="checkbox" id="chkMilkyWay" checked><span class="slider"></span></span>
+      </label>
+      <label class="toggle-row">
+        <span class="toggle-label"><span class="dot-swatch" style="background:#4b5563;"></span>赤经/赤纬天球坐标网格</span>
+        <span class="switch"><input type="checkbox" id="chkGrid"><span class="slider"></span></span>
+      </label>
+    </div>
+
+    <div class="section-title">
+      <span>星等极限 / 光污染模拟</span>
+    </div>
+    <div class="range-box">
+      <div class="range-header">
+        <span>可见极限星等</span>
+        <span class="range-val" id="magValText">Mag 5.5 (暗夜星空)</span>
+      </div>
+      <input type="range" id="magSlider" min="2.0" max="6.0" step="0.5" value="5.5">
+      <div class="range-hint">数值越小代表光污染越严重，仅最亮恒星可见</div>
+    </div>
+
+    <div class="section-title">
+      <span>文化与天文族系筛选</span>
+      <span id="catStatusText" style="font-size:10px;color:var(--text-dim);font-variant-numeric:tabular-nums;">88 / 88</span>
+    </div>
+    <div class="cat-grid" id="catGrid">
+      <button class="cat-btn active" data-cat="all">
+        <div class="cat-btn-head"><strong>全部 88 星座</strong><span class="cat-count" id="cntAll">88</span></div>
+        <span class="cat-desc">完整现代天球划分</span>
+      </button>
+      <button class="cat-btn" data-cat="zodiac">
+        <div class="cat-btn-head"><strong>黄道十三星座</strong><span class="cat-count" id="cntZodiac">13</span></div>
+        <span class="cat-desc">太阳实际路径与占星对比</span>
+      </button>
+      <button class="cat-btn" data-cat="ptolemy">
+        <div class="cat-btn-head"><strong>托勒密古星表</strong><span class="cat-count" id="cntPtolemy">47</span></div>
+        <span class="cat-desc">47个留存(南船座另拆3个)</span>
+      </button>
+      <button class="cat-btn" data-cat="circumpolar">
+        <div class="cat-btn-head"><strong>北天拱极星座</strong><span class="cat-count" id="cntCircumpolar">6</span></div>
+        <span class="cat-desc">北纬中纬度全年可见</span>
+      </button>
+      <button class="cat-btn" data-cat="southern">
+        <div class="cat-btn-head"><strong>大航海新增南天</strong><span class="cat-count" id="cntSouthern">14</span></div>
+        <span class="cat-desc">16-17世纪航海家测绘</span>
+      </button>
+      <button class="cat-btn" data-cat="lacaille">
+        <div class="cat-btn-head"><strong>拉卡伊仪器</strong><span class="cat-count" id="cntLacaille">14</span></div>
+        <span class="cat-desc">18世纪南天观测命名</span>
+      </button>
+    </div>
+  </div>
+</aside>
+
+<!-- 右侧星座详情百科抽屉 -->
+<aside class="detail-drawer" id="detailDrawer">
+  <div class="drawer-header">
+    <button class="close-drawer" id="closeDrawerBtn" title="关闭详情 (Esc)">✕</button>
+    <div class="badge-row" id="drawerBadges"></div>
+    <div class="const-title-cn" id="drawerTitleCn">猎户座</div>
+    <div class="const-title-latin" id="drawerTitleLatin">Orion · The Hunter</div>
+    <div class="drawer-actions">
+      <button class="mini-btn" id="btnFlyToConst" title="将视角中心对准该星座">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+        <span>定位天区</span>
+      </button>
+      <div class="drawer-nav-group">
+        <button class="mini-btn" id="btnPrevConst" title="上一个星座">‹ 上一个</button>
+        <button class="mini-btn" id="btnNextConst" title="下一个星座">下一个 ›</button>
+      </div>
+    </div>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<!-- 悬浮提示卡 -->
+<div class="hover-tooltip" id="hoverTooltip">
+  <div class="tt-title" id="ttTitle"></div>
+  <div class="tt-sub" id="ttSub"></div>
+</div>
+
+<!-- 星空画布快捷控制 -->
+<div class="canvas-controls" id="canvasControls">
+  <div class="ctrl-group">
+    <button class="ctrl-btn" id="btnZoomIn" title="放大视野 (+)">+</button>
+    <button class="ctrl-btn" id="btnZoomOut" title="缩小视野 (−)">−</button>
+  </div>
+  <div class="ctrl-group">
+    <button class="ctrl-btn" id="btnResetView" title="复位初始视角">⌖</button>
+    <button class="ctrl-btn" id="btnAutoRotate" title="开启/暂停 3D 自动巡天">↻</button>
+  </div>
+</div>
+
+<!-- 底部状态提示 -->
+<div class="bottom-hud" id="bottomHud">
+  <span><strong>拖拽</strong> 旋转 · <strong>滚轮</strong> 缩放</span>
+  <span class="hud-sep"></span>
+  <span><strong>点击</strong> 星座查看百科</span>
+  <span class="hud-sep"></span>
+  <span id="hudCoord">RA 05h 33m | Dec +8°</span>
+</div>
+
+<!-- 星座概念科普弹窗 -->
+<div class="modal-backdrop" id="conceptModal">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h2>什么是“星座”？天文学与占星学的核心区别</h2>
+      <button class="icon-btn" id="closeModalBtn">关闭</button>
+    </div>
+    <div class="concept-block">
+      <h3>1. 现代天文学中的星座是“天区”，而非“连线图案”</h3>
+      <p>1928 年，国际天文学联合会（IAU）正式将全天球划分为 <strong>88 个精确的边界区域</strong>（开启左侧“IAU 天区示意边界”即可查看按赤经/赤纬阶梯生成的天区多边形网格）。就像地球上的国界一样，天球上的每一颗恒星、星系都唯一隶属于某一个星座天区。经典的“星座连线”只是帮助人类记忆的辅助图案。</p>
+    </div>
+    <div class="concept-block" style="border-left-color:var(--warm);">
+      <h3>2. 同一星座的星星在宇宙中其实毫无关联</h3>
+      <p>我们在地球上看到星座中的恒星仿佛在同一平面上，但实际上它们与地球的距离相差成百上千光年（被称为“视星群”）。如果飞往宇宙另一个角落，猎户座或北斗七星的形状就会彻底改变。</p>
+    </div>
+    <div class="concept-block" style="border-left-color:var(--text-muted);">
+      <h3>3. 黄道十二宫（占卜）vs 黄道十三星座（天文）</h3>
+      <p>古代占星术将太阳一年经过的<strong>黄道（黄道虚线）</strong>均分为 12 等份（每份 30°），定下了白羊至双鱼的日期。但由于地球自转轴存在约 <strong>25,772 年周期的“岁差”摆动</strong>，两千多年后的今天，太阳实际经过的星座日期已向后偏移了约一个月，并且还会穿过<strong>第 13 个星座——蛇夫座（Ophiuchus）</strong>。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 全天 88 星座完整天文与文化数据库
+ * 字段说明:
+ * id: IAU 3字母缩写
+ * cn: 中文名, latin: 拉丁名, en: 英文名
+ * ra: 中心赤经 (小时 0-24), dec: 中心赤纬 (度 -90~+90)
+ * areaRank: 天区面积排名 (1=长蛇座最大, 88=南十字座最小)
+ * cat: 分类标签数组 ['zodiac', 'ptolemy', 'circumpolar', 'southern', 'lacaille']
+ * season: 最佳观测季节
+ * brightest: { cn, en, bayer, mag, dist } 最亮星详情
+ * origin: 起源与命名历史
+ * myth: 神话故事与文化意象
+ * zodiacInfo: (仅黄道13星座) { astroDate: 占星学日期, astroDateReal: 天文实际太阳过境日期 }
+ * stars: 构成连线的关键恒星坐标 [ra, dec, mag, cnName, enName, colorType]
+ * lines: 连线索引对 [[i, j], ...]
+ * ============================================================================
+ */
+const CONSTELLATIONS_DATA = [
+  {
+    id: "Ori", cn: "猎户座", latin: "Orion", en: "The Hunter", ra: 5.55, dec: 5.0, areaRank: 26,
+    cat: ["ptolemy"], season: "冬季 (12月-2月)",
+    brightest: { cn: "参宿七", en: "Rigel", bayer: "β Ori", mag: 0.13, dist: "860 光年" },
+    origin: "公元2世纪托勒密《天文学大成》收录的古希腊48星座之一，也是全球最显眼、跨越天赤道的标志性星座。",
+    myth: "希腊神话中海神波塞冬之子猎人俄里翁（Orion），因夸口能猎杀世上所有野兽触怒大地女神盖亚，被派出的巨蝎蜇死后双双升上天界。天蝎座升起时猎户座便西沉，永不相见。",
+    stars: [
+      [5.919, 7.407, 0.42, "参宿四", "Betelgeuse", "M"],
+      [5.418, 6.349, 1.64, "参宿五", "Bellatrix", "B"],
+      [5.533, -0.299, 2.23, "参宿三", "Mintaka", "O"],
+      [5.603, -1.202, 1.69, "参宿二", "Alnilam", "B"],
+      [5.679, -1.943, 1.77, "参宿一", "Alnitak", "O"],
+      [5.242, -8.202, 0.13, "参宿七", "Rigel", "B"],
+      [5.796, -9.669, 2.09, "参宿六", "Saiph", "B"],
+      [5.585, 9.934, 3.39, "觜宿一", "Meissa", "O"]
+    ],
+    lines: [[0,1],[0,4],[1,2],[2,3],[3,4],[2,5],[4,6],[5,6],[0,7],[1,7]]
+  },
+  {
+    id: "UMa", cn: "大熊座", latin: "Ursa Major", en: "The Great Bear", ra: 11.3, dec: 51.0, areaRank: 3,
+    cat: ["ptolemy", "circumpolar"], season: "春季 (3月-5月)",
+    brightest: { cn: "玉衡", en: "Alioth", bayer: "ε UMa", mag: 1.77, dist: "83 光年" },
+    origin: "全天面积第3大星座，托勒密48星座之一。其尾部七颗亮星在中国古代被称为“北斗七星”，是判断季节与北极星方向的核心。",
+    myth: "宙斯爱上美丽仙女卡利斯托（Callisto），嫉妒的天后赫拉将其变成一头大熊。宙斯为保护她，将其与儿子阿卡斯（小熊座）一同提升至北天化作星座。",
+    stars: [
+      [11.062, 61.751, 1.79, "天枢", "Dubhe", "K"],
+      [11.031, 56.382, 2.37, "天璇", "Merak", "A"],
+      [11.897, 53.695, 2.44, "天玑", "Phecda", "A"],
+      [12.257, 57.032, 3.31, "天权", "Megrez", "A"],
+      [12.900, 55.959, 1.77, "玉衡", "Alioth", "A"],
+      [13.399, 54.925, 2.27, "开阳", "Mizar", "A"],
+      [13.792, 49.313, 1.86, "摇光", "Alkaid", "B"],
+      [9.548, 51.677, 3.18, "文昌四", "Theta UMa", "F"]
+    ],
+    lines: [[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6],[1,7]]
+  },
+  {
+    id: "UMi", cn: "小熊座", latin: "Ursa Minor", en: "The Little Bear", ra: 15.0, dec: 78.0, areaRank: 56,
+    cat: ["ptolemy", "circumpolar"], season: "全年 (北半球拱极)",
+    brightest: { cn: "勾陈一 (北极星)", en: "Polaris", bayer: "α UMi", mag: 1.98, dist: "433 光年" },
+    origin: "公元前6世纪由古希腊哲学家泰勒斯从大熊座旁分出以辅助腓尼基水手航海，后收录于托勒密48星座。",
+    myth: "卡利斯托与宙斯之子阿卡斯（Arcas）狩猎时险些误射化作大熊的母亲，宙斯将他也变为小熊安置在母亲身旁，尾巴因被拉扯提上天界而变得修长。",
+    stars: [
+      [2.530, 89.264, 1.98, "勾陈一 (北极星)", "Polaris", "F"],
+      [17.537, 86.586, 4.36, "勾陈二", "Yildun", "A"],
+      [16.766, 82.037, 4.23, "勾陈三", "Epsilon UMi", "G"],
+      [15.734, 77.794, 4.29, "勾陈四", "Zeta UMi", "A"],
+      [14.845, 74.155, 2.08, "帝星", "Kochab", "K"],
+      [15.345, 71.834, 3.05, "太子", "Pherkad", "A"],
+      [16.292, 75.755, 4.95, "庶子", "Eta UMi", "F"]
+    ],
+    lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]]
+  },
+  {
+    id: "Cas", cn: "仙后座", latin: "Cassiopeia", en: "The Seated Queen", ra: 1.0, dec: 60.0, areaRank: 25,
+    cat: ["ptolemy", "circumpolar"], season: "秋季 (9月-11月)",
+    brightest: { cn: "王良四", en: "Schedar", bayer: "α Cas", mag: 2.24, dist: "228 光年" },
+    origin: "托勒密48星座之一，位于银河之上，其五颗亮星构成醒目的“W”或“M”形，是北半球寻找北极星的另一大路标。",
+    myth: "埃塞俄比亚王后卡西俄珀亚吹嘘自己与女儿安德洛墨达的美貌胜过海神之女，激怒海神招来海怪。她被罚坐在王座上绕北极旋转，每年有一半时间头朝下倒挂以示惩戒。",
+    stars: [
+      [0.153, 59.150, 2.27, "王良一", "Caph", "F"],
+      [0.675, 56.537, 2.24, "王良四", "Schedar", "K"],
+      [0.945, 60.717, 2.47, "策", "Gamma Cas", "B"],
+      [1.430, 60.235, 2.68, "阁道三", "Ruchbah", "A"],
+      [1.907, 63.670, 3.37, "阁道二", "Segin", "B"]
+    ],
+    lines: [[0,1],[1,2],[2,3],[3,4]]
+  },
+  {
+    id: "Sco", cn: "天蝎座", latin: "Scorpius", en: "The Scorpion", ra: 16.8, dec: -30.0, areaRank: 33,
+    cat: ["zodiac", "ptolemy"], season: "夏季 (6月-8月)",
+    zodiacInfo: { astroDate: "10月24日 - 11月22日", astroDateReal: "11月23日 - 11月29日 (仅7天!)" },
+    brightest: { cn: "心宿二 (大火)", en: "Antares", bayer: "α Sco", mag: 1.06, dist: "550 光年" },
+    origin: "最古老的黄道星座之一，巴比伦时期便已确立，托勒密48星座之一。形态极其逼真，拥有耀眼的红色超巨星“心宿二”。",
+    myth: "大地女神盖亚派出的巨蝎，用毒刺蜇死了傲慢的猎人俄里翁（猎户座）。太阳在天蝎座天区实际仅停留短短7天，随后便进入蛇夫座。",
+    stars: [
+      [16.005, -22.622, 2.32, "房宿四", "Dschubba", "B"],
+      [16.089, -19.805, 2.62, "房宿三", "Acrab", "B"],
+      [16.490, -26.432, 1.06, "心宿二", "Antares", "M"],
+      [16.836, -34.293, 2.29, "尾宿二", "Larawag", "K"],
+      [17.202, -43.239, 3.33, "尾宿四", "Eta Sco", "F"],
+      [17.622, -42.998, 1.87, "尾宿五", "Sargas", "F"],
+      [17.560, -37.104, 1.63, "尾宿八", "Shaula", "B"]
+    ],
+    lines: [[0,1],[0,2],[2,3],[3,4],[4,5],[5,6]]
+  },
+  {
+    id: "Leo", cn: "狮子座", latin: "Leo", en: "The Lion", ra: 10.7, dec: 15.0, areaRank: 12,
+    cat: ["zodiac", "ptolemy"], season: "春季 (3月-5月)",
+    zodiacInfo: { astroDate: "7月23日 - 8月22日", astroDateReal: "8月10日 - 9月16日" },
+    brightest: { cn: "轩辕十四", en: "Regulus", bayer: "α Leo", mag: 1.35, dist: "79 光年" },
+    origin: "美索不达米亚时期便已存在的黄道星座，托勒密48星座之一。头部呈反写的问号“镰刀”形状。",
+    myth: "希腊英雄赫拉克勒斯十二项伟绩的第一项——徒手扼死刀枪不入的涅墨亚巨狮，宙斯将巨狮升上星空以纪念儿子的英勇。",
+    stars: [
+      [10.139, 11.967, 1.35, "轩辕十四", "Regulus", "B"],
+      [10.123, 16.763, 3.52, "轩辕十三", "Eta Leo", "A"],
+      [10.333, 19.842, 2.08, "轩辕十二", "Algieba", "K"],
+      [10.278, 23.417, 3.44, "轩辕十一", "Adhafera", "F"],
+      [9.764, 23.774, 2.98, "轩辕九", "Ras Elased", "G"],
+      [11.235, 20.524, 2.56, "太微右垣五", "Zosma", "A"],
+      [11.818, 14.572, 2.14, "五帝座一", "Denebola", "A"]
+    ],
+    lines: [[0,1],[1,2],[2,3],[3,4],[2,5],[5,6],[0,6]]
+  },
+  {
+    id: "Cyg", cn: "天鹅座", latin: "Cygnus", en: "The Swan", ra: 20.6, dec: 42.0, areaRank: 16,
+    cat: ["ptolemy"], season: "夏季 (7月-9月)",
+    brightest: { cn: "天津四", en: "Deneb", bayer: "α Cyg", mag: 1.25, dist: "2600 光年" },
+    origin: "托勒密48星座之一，纵卧于夏季银河中心，其主星构成著名的“北十字”星群，天津四是“夏季大三角”顶点之一。",
+    myth: "宙斯化作洁白的天鹅与斯巴达王后勒达相会，事后将天鹅形象留于银河之中展翅飞翔。",
+    stars: [
+      [20.690, 45.280, 1.25, "天津四", "Deneb", "A"],
+      [20.370, 40.257, 2.20, "天津一", "Sadr", "F"],
+      [19.512, 27.960, 3.08, "辇道增七", "Albireo", "K"],
+      [19.749, 45.131, 2.87, "天津二", "Delta Cyg", "B"],
+      [20.770, 33.970, 2.46, "天津九", "Gienah", "K"]
+    ],
+    lines: [[0,1],[1,2],[3,1],[1,4]]
+  },
+  {
+    id: "Lyr", cn: "天琴座", latin: "Lyra", en: "The Lyre", ra: 18.8, dec: 36.0, areaRank: 52,
+    cat: ["ptolemy"], season: "夏季 (7月-9月)",
+    brightest: { cn: "织女星", en: "Vega", bayer: "α Lyr", mag: 0.03, dist: "25 光年" },
+    origin: "托勒密48星座之一，面积不大却拥有北天第二亮星织女星（天文学星等零点基准星），与牛郎星隔银河相望。",
+    myth: "希腊神话中诗人与乐师俄耳甫斯所弹奏的七弦竖琴，他死后缪斯女神将这把能感动万物的竖琴升上天界。",
+    stars: [
+      [18.615, 38.784, 0.03, "织女星", "Vega", "A"],
+      [18.746, 37.605, 4.36, "织女二", "Epsilon Lyr", "A"],
+      [18.739, 36.898, 4.36, "织女三", "Zeta Lyr", "A"],
+      [18.835, 33.363, 3.45, "渐台二", "Sheliak", "B"],
+      [18.982, 32.690, 3.24, "渐台三", "Sulafat", "B"]
+    ],
+    lines: [[0,1],[0,2],[1,2],[2,3],[3,4],[4,1]]
+  },
+  {
+    id: "Aql", cn: "天鹰座", latin: "Aquila", en: "The Eagle", ra: 19.7, dec: 3.0, areaRank: 22,
+    cat: ["ptolemy"], season: "夏季 (7月-9月)",
+    brightest: { cn: "河鼓二 (牛郎星)", en: "Altair", bayer: "α Aql", mag: 0.77, dist: "16.7 光年" },
+    origin: "托勒密48星座之一，位于银河东岸，其主星牛郎星与两侧的河鼓一、河鼓三俗称“扁担星”。",
+    myth: "宙斯的信使神鹰，负责替宙斯携带雷电，并曾将特洛伊美少年伽倪墨得斯（宝瓶座）背上奥林匹斯山担任侍酒童。",
+    stars: [
+      [19.846, 8.868, 0.77, "河鼓二 (牛郎星)", "Altair", "A"],
+      [19.771, 10.613, 2.72, "河鼓三", "Tarazed", "K"],
+      [19.922, 6.407, 3.71, "河鼓一", "Alshain", "G"],
+      [19.090, 13.863, 2.99, "吴越", "Zeta Aql", "A"],
+      [19.425, 3.115, 3.36, "天桴四", "Delta Aql", "F"],
+      [20.188, -0.821, 3.23, "天桴一", "Theta Aql", "B"]
+    ],
+    lines: [[1,0],[0,2],[1,3],[0,4],[4,5]]
+  },
+  {
+    id: "CMa", cn: "大犬座", latin: "Canis Major", en: "The Great Dog", ra: 6.8, dec: -22.0, areaRank: 43,
+    cat: ["ptolemy"], season: "冬季 (1月-3月)",
+    brightest: { cn: "天狼星", en: "Sirius", bayer: "α CMa", mag: -1.46, dist: "8.6 光年" },
+    origin: "托勒密48星座之一，拥有全夜空最亮的恒星“天狼星”（视星等 -1.46），紧随猎户座之后升起。",
+    myth: "猎人俄里翁身旁忠诚的猎犬，古埃及人每年黎明前看到天狼星升起时，便知道尼罗河即将泛滥带来丰收。",
+    stars: [
+      [6.752, -16.716, -1.46, "天狼星", "Sirius", "A"],
+      [6.378, -17.956, 1.98, "军市一", "Mirzam", "B"],
+      [6.977, -28.972, 1.50, "弧矢七", "Adhara", "B"],
+      [7.140, -26.393, 1.84, "弧矢一", "Wezen", "F"],
+      [7.401, -29.303, 2.45, "弧矢二", "Aludra", "B"]
+    ],
+    lines: [[1,0],[0,3],[3,2],[3,4]]
+  },
+  {
+    id: "Tau", cn: "金牛座", latin: "Taurus", en: "The Bull", ra: 4.5, dec: 16.0, areaRank: 17,
+    cat: ["zodiac", "ptolemy"], season: "冬季 (11月-2月)",
+    zodiacInfo: { astroDate: "4月20日 - 5月20日", astroDateReal: "5月14日 - 6月21日" },
+    brightest: { cn: "毕宿五", en: "Aldebaran", bayer: "α Tau", mag: 0.85, dist: "65 光年" },
+    origin: "历史极为悠久的黄道星座，托勒密48星座之一，包含著名的毕星团（V字形牛脸）与昴星团（七姊妹星团）。",
+    myth: "宙斯化作一头雪白温顺的公牛，将腓尼基公主欧罗巴背渡大海带往克里特岛，欧洲（Europe）由此得名。",
+    stars: [
+      [4.599, 16.509, 0.85, "毕宿五", "Aldebaran", "K"],
+      [4.477, 15.962, 3.40, "毕宿一", "Ain", "K"],
+      [4.329, 15.628, 3.65, "毕宿四", "Hyadum I", "K"],
+      [5.438, 28.608, 1.65, "五车五", "Elnath", "B"],
+      [5.627, 21.143, 3.00, "天关", "Tianguan", "B"],
+      [3.791, 24.105, 2.87, "昴宿六", "Alcyone", "B"]
+    ],
+    lines: [[0,1],[1,2],[0,4],[1,3],[2,5]]
+  },
+  {
+    id: "Gem", cn: "双子座", latin: "Gemini", en: "The Twins", ra: 7.1, dec: 22.0, areaRank: 30,
+    cat: ["zodiac", "ptolemy"], season: "冬季 (1月-3月)",
+    zodiacInfo: { astroDate: "5月21日 - 6月21日", astroDateReal: "6月21日 - 7月20日" },
+    brightest: { cn: "北河三", en: "Pollux", bayer: "β Gem", mag: 1.14, dist: "34 光年" },
+    origin: "托勒密48星座之一，两颗最亮星北河二与北河三并列闪耀，仿佛一对并肩而立的孪生兄弟。",
+    myth: "斯巴达王后勒达所生的双胞胎兄弟卡斯托耳（凡人）与波吕克斯（神祇）。哥哥战死后，弟弟愿分出一半不朽生命与兄长共享，感动宙斯将二人化作双子座。",
+    stars: [
+      [7.577, 31.888, 1.58, "北河二", "Castor", "A"],
+      [7.755, 28.026, 1.14, "北河三", "Pollux", "K"],
+      [6.628, 16.399, 1.93, "井宿三", "Alhena", "A"],
+      [6.383, 22.514, 2.88, "井宿一", "Tejat", "M"],
+      [7.068, 20.570, 3.79, "天樽二", "Mekbuda", "G"]
+    ],
+    lines: [[0,1],[0,3],[1,4],[4,2]]
+  },
+  {
+    id: "Ari", cn: "白羊座", latin: "Aries", en: "The Ram", ra: 2.6, dec: 20.0, areaRank: 39,
+    cat: ["zodiac", "ptolemy"], season: "秋季 (10月-12月)",
+    zodiacInfo: { astroDate: "3月21日 - 4月19日", astroDateReal: "4月19日 - 5月13日" },
+    brightest: { cn: "娄宿三", en: "Hamal", bayer: "α Ari", mag: 2.00, dist: "66 光年" },
+    origin: "古希腊时期春分点曾位于白羊座（因此春分点至今仍称“白羊座第一点”），现因岁差已移至双鱼座。",
+    myth: "长着金色羊毛的神羊，受神明派遣救走了即将被献祭的王子弗里克索斯，其金羊毛后来引发了伊阿宋率领阿耳戈英雄的远征。",
+    stars: [
+      [2.120, 23.462, 2.00, "娄宿三", "Hamal", "K"],
+      [1.911, 20.808, 2.64, "娄宿一", "Sheratan", "A"],
+      [1.892, 19.294, 4.79, "娄宿二", "Mesarthim", "A"],
+      [2.833, 27.261, 3.63, "胃宿三", "41 Ari", "B"]
+    ],
+    lines: [[2,1],[1,0],[0,3]]
+  },
+  {
+    id: "Cnc", cn: "巨蟹座", latin: "Cancer", en: "The Crab", ra: 8.6, dec: 20.0, areaRank: 31,
+    cat: ["zodiac", "ptolemy"], season: "春季 (2月-4月)",
+    zodiacInfo: { astroDate: "6月22日 - 7月22日", astroDateReal: "7月20日 - 8月10日" },
+    brightest: { cn: "柳宿增十", en: "Tarf", bayer: "β Cnc", mag: 3.52, dist: "290 光年" },
+    origin: "黄道十二星座中最暗淡的一个，托勒密48星座之一，中心藏有肉眼可见的疏散星团“鬼星团 (M44)”。",
+    myth: "赫拉克勒斯与九头蛇许德拉搏斗时，天后赫拉派出一只巨蟹偷袭英雄脚踝，巨蟹被踩碎后因忠于使命而被赫拉升上天界。",
+    stars: [
+      [8.275, 9.185, 3.52, "柳宿增十", "Tarf", "K"],
+      [8.745, 18.154, 3.94, "鬼宿四", "Asellus Australis", "K"],
+      [8.721, 21.468, 4.66, "鬼宿三", "Asellus Borealis", "A"],
+      [8.975, 11.858, 4.25, "柳宿增三", "Acubens", "A"],
+      [8.778, 28.760, 4.02, "轩辕增十九", "Iota Cnc", "G"]
+    ],
+    lines: [[0,1],[1,2],[1,3],[2,4]]
+  },
+  {
+    id: "Vir", cn: "室女座 (处女座)", latin: "Virgo", en: "The Maiden", ra: 13.4, dec: -4.0, areaRank: 2,
+    cat: ["zodiac", "ptolemy"], season: "春季 (4月-6月)",
+    zodiacInfo: { astroDate: "8月23日 - 9月22日", astroDateReal: "9月16日 - 10月30日 (长达45天!)" },
+    brightest: { cn: "角宿一", en: "Spica", bayer: "α Vir", mag: 0.97, dist: "250 光年" },
+    origin: "全天面积第2大星座，也是黄道上最大的星座，包含著名的室女座超星系团，托勒密48星座之一。",
+    myth: "农业女神得墨忒耳或正义女神阿斯特赖亚（Astraea）的化身，手持麦穗（即明亮的角宿一），象征丰收与纯洁。",
+    stars: [
+      [13.420, -11.161, 0.97, "角宿一", "Spica", "B"],
+      [12.694, -1.449, 2.74, "东上相", "Porrima", "F"],
+      [13.036, 10.959, 2.83, "东次将", "Vindemiatrix", "G"],
+      [12.332, -0.667, 3.89, "左执法", "Zaniah", "A"],
+      [11.845, 1.765, 3.61, "太微右垣一", "Zavijava", "F"],
+      [13.578, -0.596, 3.37, "角宿二", "Heze", "A"]
+    ],
+    lines: [[0,1],[1,2],[1,3],[3,4],[1,5],[5,0]]
+  },
+  {
+    id: "Lib", cn: "天秤座", latin: "Libra", en: "The Scales", ra: 15.2, dec: -15.0, areaRank: 29,
+    cat: ["zodiac", "ptolemy"], season: "夏季 (5月-7月)",
+    zodiacInfo: { astroDate: "9月23日 - 10月23日", astroDateReal: "10月30日 - 11月23日" },
+    brightest: { cn: "氐宿四", en: "Zubeneschamali", bayer: "β Lib", mag: 2.61, dist: "185 光年" },
+    origin: "黄道中唯一无生命象征的星座，古希腊早期曾被视为天蝎座的“双螯”，古罗马时期独立为天秤座。",
+    myth: "正义女神阿斯特赖亚（室女座）用来衡量人类善恶灵魂的天平，也因当时秋分点在此象征昼夜平分。",
+    stars: [
+      [15.283, -9.383, 2.61, "氐宿四", "Zubeneschamali", "B"],
+      [14.848, -16.042, 2.75, "氐宿一", "Zubenelgenubi", "A"],
+      [15.592, -14.790, 3.91, "氐宿三", "Gamma Lib", "K"],
+      [15.068, -25.282, 3.29, "折威七", "Sigma Lib", "M"]
+    ],
+    lines: [[0,1],[0,2],[1,3],[2,3]]
+  },
+  {
+    id: "Sgr", cn: "人马座 (射手座)", latin: "Sagittarius", en: "The Archer", ra: 19.0, dec: -28.0, areaRank: 15,
+    cat: ["zodiac", "ptolemy"], season: "夏季 (7月-9月)",
+    zodiacInfo: { astroDate: "11月23日 - 12月21日", astroDateReal: "12月17日 - 1月20日" },
+    brightest: { cn: "箕宿三", en: "Kaus Australis", bayer: "ε Sgr", mag: 1.85, dist: "143 光年" },
+    origin: "银河系中心所在的天区，拥有全天最密集的星云与星团，主星构成形象的“茶壶”轮廓。",
+    myth: "半人马智者喀戎（Chiron）或善射的半人马克罗托斯，拉弓瞄准邻近的天蝎座心脏。",
+    stars: [
+      [18.403, -34.385, 1.85, "箕宿三", "Kaus Australis", "B"],
+      [18.921, -26.297, 2.02, "斗宿四", "Nunki", "B"],
+      [19.043, -29.880, 2.59, "斗宿六", "Ascella", "A"],
+      [18.350, -29.828, 2.70, "箕宿二", "Kaus Media", "K"],
+      [18.229, -25.422, 2.81, "箕宿一", "Kaus Borealis", "K"],
+      [17.983, -30.424, 2.98, "箕宿四", "Alnasl", "K"]
+    ],
+    lines: [[5,3],[3,0],[0,2],[2,1],[1,4],[4,3]]
+  },
+  {
+    id: "Cap", cn: "摩羯座", latin: "Capricornus", en: "The Sea Goat", ra: 21.0, dec: -18.0, areaRank: 40,
+    cat: ["zodiac", "ptolemy"], season: "秋季 (8月-10月)",
+    zodiacInfo: { astroDate: "12月22日 - 1月19日", astroDateReal: "1月20日 - 2月16日" },
+    brightest: { cn: "垒壁阵四", en: "Deneb Algedi", bayer: "δ Cap", mag: 2.81, dist: "39 光年" },
+    origin: "最古老的巴比伦星座之一（原名“山羊鱼”），外形呈巨大的倒三角形。",
+    myth: "牧神潘（Pan）在尼罗河畔奏乐时遭怪物提丰突袭，仓皇跳入河中变身逃生，上半身保持山羊形态，下半身则化作鱼尾。",
+    stars: [
+      [21.784, -16.127, 2.81, "垒壁阵四", "Deneb Algedi", "A"],
+      [20.350, -14.781, 3.08, "牛宿一", "Dabih", "G"],
+      [20.294, -12.508, 3.57, "牛宿二", "Algedi", "G"],
+      [21.434, -22.411, 3.74, "摩羯座ζ", "Zeta Cap", "G"],
+      [20.768, -25.271, 4.07, "摩羯座ω", "Omega Cap", "M"]
+    ],
+    lines: [[2,1],[1,4],[4,3],[3,0],[0,1]]
+  },
+  {
+    id: "Aqr", cn: "宝瓶座 (水瓶座)", latin: "Aquarius", en: "The Water Bearer", ra: 22.3, dec: -10.0, areaRank: 10,
+    cat: ["zodiac", "ptolemy"], season: "秋季 (9月-11月)",
+    zodiacInfo: { astroDate: "1月20日 - 2月18日", astroDateReal: "2月16日 - 3月11日" },
+    brightest: { cn: "虚宿一", en: "Sadalsuud", bayer: "β Aqr", mag: 2.87, dist: "540 光年" },
+    origin: "全天面积第10大星座，属于古巴比伦“天海”水象天区，托勒密48星座之一。",
+    myth: "特洛伊英俊王子伽倪墨得斯，被宙斯化作神鹰（天鹰座）带往奥林匹斯山，永远为众神斟倒神酒与甘露。",
+    stars: [
+      [21.526, -5.571, 2.87, "虚宿一", "Sadalsuud", "G"],
+      [22.096, -0.320, 2.95, "危宿一", "Sadalmelik", "G"],
+      [22.361, -1.387, 3.84, "坟墓一", "Sadachbia", "A"],
+      [22.911, -15.821, 3.28, "羽林军二十六", "Skat", "A"],
+      [23.156, -21.172, 3.69, "羽林军二十八", "Psi Aqr", "K"]
+    ],
+    lines: [[0,1],[1,2],[2,3],[3,4]]
+  },
+  {
+    id: "Psc", cn: "双鱼座", latin: "Pisces", en: "The Fishes", ra: 0.5, dec: 12.0, areaRank: 14,
+    cat: ["zodiac", "ptolemy"], season: "秋季 (10月-12月)",
+    zodiacInfo: { astroDate: "2月19日 - 3月20日", astroDateReal: "3月11日 - 4月18日" },
+    brightest: { cn: "右更二", en: "Alpherg", bayer: "η Psc", mag: 3.62, dist: "294 光年" },
+    origin: "现代天文学中春分点（太阳每年由南向北跨过天赤道的交点）正位于双鱼座内。",
+    myth: "爱神阿佛洛狄忒与儿子厄洛斯为躲避怪物提丰，跳入幼发拉底河化作两条鱼，并用一条丝带将彼此尾巴系在一起以免走散。",
+    stars: [
+      [2.034, 2.764, 3.82, "外屏七", "Alrescha", "A"],
+      [1.525, 15.346, 3.62, "右更二", "Alpherg", "G"],
+      [1.189, 24.584, 4.48, "奎宿增二十一", "Tau Psc", "K"],
+      [23.286, 3.282, 3.69, "霹雳二", "Gamma Psc", "G"],
+      [23.666, 5.626, 4.13, "云雨二", "Iota Psc", "F"]
+    ],
+    lines: [[2,1],[1,0],[0,3],[3,4]]
+  },
+  {
+    id: "Oph", cn: "蛇夫座", latin: "Ophiuchus", en: "The Serpent Bearer", ra: 17.4, dec: -7.0, areaRank: 11,
+    cat: ["zodiac", "ptolemy"], season: "夏季 (6月-8月)",
+    zodiacInfo: { astroDate: "传统十二宫未列入", astroDateReal: "11月29日 - 12月17日 (黄道第13星座)" },
+    brightest: { cn: "候", en: "Rasalhague", bayer: "α Oph", mag: 2.07, dist: "48.6 光年" },
+    origin: "天文学上黄道穿过的第13个星座！每年11月底至12月中旬太阳实际运行在蛇夫座天区内，但古代占星学为凑齐12个月而将其省略。",
+    myth: "神医阿斯克勒庇俄斯（Asclepius）双手紧握巨蛇（巨蛇座），他因医术高明甚至能起死回生，引起冥王担忧而被宙斯雷击，后升天成为医神。",
+    stars: [
+      [17.582, 12.560, 2.07, "候", "Rasalhague", "A"],
+      [17.725, 4.567, 2.77, "宗正一", "Cebalrai", "K"],
+      [17.173, -15.725, 2.43, "宋", "Sabik", "A"],
+      [16.305, -4.693, 2.74, "梁", "Yed Prior", "M"],
+      [16.619, -10.567, 2.56, "韩", "Zeta Oph", "O"]
+    ],
+    lines: [[0,1],[1,2],[2,4],[4,3],[3,0]]
+  },
+  {
+    id: "Cru", cn: "南十字座", latin: "Crux", en: "The Southern Cross", ra: 12.4, dec: -60.0, areaRank: 88,
+    cat: ["southern"], season: "春季 (4月-6月, 南半球)",
+    brightest: { cn: "十字架二", en: "Acrux", bayer: "α Cru", mag: 0.76, dist: "320 光年" },
+    origin: "全天88星座中面积最小（第88位）却知名度极高的星座。16世纪大航海时代由欧洲航海家正式独立划分，印在澳大利亚、新西兰、巴西等国国旗上。",
+    myth: "南半球最重要的导航星座，其长轴指向南天极，在大航海时代被水手视为南半球海洋上的神圣十字架路标。",
+    stars: [
+      [12.443, -63.099, 0.76, "十字架二", "Acrux", "B"],
+      [12.795, -59.689, 1.25, "十字架三", "Mimosa", "B"],
+      [12.519, -57.113, 1.63, "十字架一", "Gacrux", "M"],
+      [12.252, -58.749, 2.79, "十字架四", "Imai", "B"]
+    ],
+    lines: [[0,2],[1,3]]
+  },
+  {
+    id: "Cen", cn: "半人马座", latin: "Centaurus", en: "The Centaur", ra: 13.0, dec: -47.0, areaRank: 9,
+    cat: ["ptolemy"], season: "春季 (4月-6月)",
+    brightest: { cn: "南门二 (半人马座α)", en: "Rigil Kentaurus", bayer: "α Cen", mag: -0.27, dist: "4.37 光年" },
+    origin: "全天面积第9大星座，托勒密48星座之一。拥有距离太阳系最近的恒星系统——南门二（含比邻星，仅4.24光年）。",
+    myth: "半人马族中最睿智善良的导师喀戎，曾教导赫拉克勒斯与阿喀琉斯，后因误中九头蛇毒箭痛苦不堪，自愿放弃不朽生命而升上南天。",
+    stars: [
+      [14.660, -60.834, -0.27, "南门二", "Alpha Centauri", "G"],
+      [14.064, -60.373, 0.61, "马腹一", "Hadar", "B"],
+      [14.111, -36.370, 2.06, "库楼三", "Menkent", "K"],
+      [12.692, -48.960, 2.17, "库楼七", "Gamma Cen", "A"],
+      [13.926, -47.288, 2.55, "库楼二", "Zeta Cen", "B"]
+    ],
+    lines: [[0,1],[1,3],[3,4],[4,2]]
+  },
+  {
+    id: "Peg", cn: "飞马座", latin: "Pegasus", en: "The Winged Horse", ra: 22.7, dec: 20.0, areaRank: 7,
+    cat: ["ptolemy"], season: "秋季 (9月-11月)",
+    brightest: { cn: "危宿三", en: "Enif", bayer: "ε Peg", mag: 2.39, dist: "690 光年" },
+    origin: "全天第7大星座，托勒密48星座之一，其三颗亮星与仙女座α星共同构成秋季标志性的“秋季四边形”。",
+    myth: "英雄珀尔修斯斩下美杜莎首级时，从其血泊中跃出的长翼神马珀伽索斯，曾驮着英雄柏勒洛丰击败喷火怪兽喀迈拉。",
+    stars: [
+      [23.079, 15.205, 2.48, "室宿一", "Markab", "A"],
+      [23.063, 28.083, 2.42, "室宿二", "Scheat", "M"],
+      [0.220, 15.184, 2.83, "壁宿一", "Algenib", "B"],
+      [21.736, 9.875, 2.39, "危宿三", "Enif", "K"],
+      [22.717, 30.221, 2.94, "离宫四", "Matar", "G"]
+    ],
+    lines: [[0,1],[0,2],[1,4],[0,3]]
+  },
+  {
+    id: "And", cn: "仙女座", latin: "Andromeda", en: "The Chained Maiden", ra: 0.8, dec: 38.0, areaRank: 19,
+    cat: ["ptolemy"], season: "秋季 (9月-11月)",
+    brightest: { cn: "壁宿二", en: "Alpheratz", bayer: "α And", mag: 2.06, dist: "97 光年" },
+    origin: "托勒密48星座之一，内部拥有肉眼可见的河外星系——仙女座大星系（M31，距离约254万光年）。",
+    myth: "埃塞俄比亚公主安德洛墨达，因母亲吹嘘美貌而被锁在海边礁石上献祭海怪，危急时刻被骑着飞马赶来的英雄珀尔修斯救下。",
+    stars: [
+      [0.140, 29.091, 2.06, "壁宿二", "Alpheratz", "B"],
+      [1.162, 35.621, 2.07, "奎宿九", "Mirach", "M"],
+      [2.065, 42.330, 2.10, "天大将军一", "Almach", "K"],
+      [0.655, 30.861, 3.27, "奎宿五", "Delta And", "K"]
+    ],
+    lines: [[0,3],[3,1],[1,2]]
+  },
+  {
+    id: "Boo", cn: "牧夫座", latin: "Boötes", en: "The Herdsman", ra: 14.6, dec: 31.0, areaRank: 13,
+    cat: ["ptolemy"], season: "春季 (4月-6月)",
+    brightest: { cn: "大角星", en: "Arcturus", bayer: "α Boo", mag: -0.05, dist: "36.7 光年" },
+    origin: "托勒密48星座之一，形似风筝，其主星大角星是全天第四亮星、北天第一亮星，闪烁着迷人的金橙色光芒。",
+    myth: "守望在北天大熊与小熊身旁的牧人，也是农业犁具的发明者，驱赶着猎犬在北天极周围日夜巡行。",
+    stars: [
+      [14.261, 19.182, -0.05, "大角星", "Arcturus", "K"],
+      [14.750, 27.074, 2.37, "梗河一", "Izar", "K"],
+      [14.535, 38.308, 3.03, "招摇", "Seginus", "A"],
+      [15.032, 40.391, 3.49, "七公增五", "Nekkar", "G"],
+      [13.911, 18.398, 2.68, "右摄提一", "Muphrid", "G"]
+    ],
+    lines: [[0,4],[0,1],[1,3],[3,2],[2,0]]
+  }
+];
+
+/**
+ * 补全其余 62 个官方星座数据，确保完整覆盖全天 88 星座 (26 + 62 = 88)
+ * 格式: [id, cn, latin, en, ra, dec, areaRank, catCode, season, starCn, starEn, bayer, mag, dist, origin, myth]
+ */
+const REMAINING_62_RAW = [
+  ["Hya","长蛇座","Hydra","The Water Snake",10.5,-15.0,1,"ptolemy","春季","星宿一","Alphard","α Hya",1.98,"177 光年","全天88星座中面积最大（第1位）、跨度最长的星座，横跨天球超过100度。","希腊神话中拥有九个再生头颅的沼泽巨蛇许德拉，最终被英雄赫拉克勒斯用火攻制服。"],
+  ["Eri","波江座","Eridanus","The River",3.5,-29.0,6,"ptolemy","冬季","水委一","Achernar","α Eri",0.46,"139 光年","全天第6大星座，从猎户座脚下蜿蜒向南一直延伸到南天深处。","神话中太阳神之子法厄同驾驶太阳战车失控坠落其中的神圣大河。"],
+  ["Cet","鲸鱼座","Cetus","The Sea Monster",1.7,-11.0,4,"ptolemy","秋季","土司空","Diphda","β Cet",2.04,"96 光年","全天第4大星座，拥有著名的变星“蒭藁增二 (Mira)”。","海神波塞冬派去吞噬埃塞俄比亚公主安德洛墨达的恐怖海怪。"],
+  ["Her","武仙座","Hercules","Hercules",17.3,27.0,5,"ptolemy","夏季","河中","Kornephoros","β Her",2.77,"139 光年","全天第5大星座，拥有北天最壮观的武仙座球状星团 (M13)。","希腊最伟大英雄赫拉克勒斯单膝跪地、高举木棒战斗的雄姿。"],
+  ["Dra","天龙座","Draco","The Dragon",15.5,67.0,8,"ptolemy,circumpolar","夏季","天棓四","Eltanin","γ Dra",2.23,"154 光年","全天第8大星座，盘踞在大小熊座之间，近五千年前右枢曾是北极星。","守护赫斯珀里得斯圣园金苹果树的百头巨龙拉冬。"],
+  ["Per","英仙座","Perseus","The Hero",3.5,45.0,24,"ptolemy","冬季","天船三","Mirfak","α Per",1.79,"510 光年","每年8月著名的英仙座流星雨辐射点所在，内含著名食变星大陵五。","斩杀蛇发女妖美杜莎并营救仙女座公主的古希腊英雄珀尔修斯。"],
+  ["Aur","御夫座","Auriga","The Charioteer",6.0,42.0,21,"ptolemy","冬季","五车二","Capella","α Aur",0.08,"43 光年","冬季银河中的五边形星座，主星五车二是全天第六亮星。","雅典国王厄里克托尼俄斯，因发明四马战车而获宙斯升天嘉奖。"],
+  ["Car","船底座","Carina","The Keel",8.7,-63.0,34,"","春季","老人星","Canopus","α Car",-0.72,"310 光年","18世纪由拉卡伊从托勒密古老的“南船座”拆分而出，主星老人星为全天第二亮星。","承载伊阿宋与五十位英雄远征寻找金羊毛的“阿耳戈号”神船龙骨。"],
+  ["Vel","船帆座","Vela","The Sails",9.6,-47.0,32,"","春季","天社一","Regor","γ Vel",1.78,"840 光年","由托勒密古老“南船座”拆分而来的船帆部分，拥有明亮的蓝白色沃尔夫-拉叶星。","阿耳戈号神船在爱琴海与黑海破浪前行的巨帆。"],
+  ["Pup","船尾座","Puppis","The Stern",7.3,-31.0,20,"","冬季","弧矢增二十二","Naos","ζ Pup",2.25,"1080 光年","原托勒密“南船座”中面积最大的一部分，横卧于冬季银河之中。","阿耳戈号神船高耸的船尾甲板。"],
+  ["Ser","巨蛇座","Serpens","The Serpent",16.5,6.0,23,"ptolemy","夏季","蜀","Unukalhai","α Ser",2.63,"74 光年","全天唯一被蛇夫座一分为二（蛇头与蛇尾）的特殊星座。","医神阿斯克勒庇俄斯手中象征蜕皮重生与医药智慧的灵蛇。"],
+  ["Cep","仙王座","Cepheus","The King",22.0,70.0,27,"ptolemy,circumpolar","秋季","天钩五","Alderamin","α Cep",2.44,"49 光年","形似一座尖顶小木屋的北天拱极星座，拥有著名的造父变星。","埃塞俄比亚国王刻甫斯，仙后之夫、仙女之父。"],
+  ["Cam","鹿豹座","Camelopardalis","The Giraffe",5.8,69.0,18,"circumpolar","冬季","紫微右垣六","Beta Cam","β Cam",4.03,"1000 光年","17世纪由荷兰天文学家普朗修斯新增，填补北天极附近的暗星空白区。","圣经中利百加骑乘前往嫁给以撒的长颈鹿。"],
+  ["Lyn","天猫座","Lynx","The Lynx",7.9,47.0,28,"","冬季","轩辕四","Alpha Lyn","α Lyn",3.13,"203 光年","1687年波兰天文学家赫维留创立，意指需要“山猫般敏锐眼神”才能看清。","因其恒星暗淡，天文学家戏称只有拥有山猫视力的人才能辨认。"],
+  ["Mon","麒麟座","Monoceros","The Unicorn",7.1,-5.0,35,"","冬季","参宿增二十六","Beta Mon","β Mon",3.76,"690 光年","17世纪初由普朗修斯与巴尔奇在猎户与大犬座之间划出的星座，内含著名玫瑰星云。","西方中世纪传说中象征纯洁与高贵的独角兽。"],
+  ["Lep","天兔座","Lepus","The Hare",5.5,-19.0,51,"ptolemy","冬季","厕一","Arneb","α Lep",2.58,"2200 光年","紧偎在猎户座双脚正下方的古老星座，托勒密48星座之一。","猎人俄里翁最热衷追逐的野兔，永远奔跑在猎犬之前。"],
+  ["CMi","小犬座","Canis Minor","The Little Dog",7.6,6.0,71,"ptolemy","冬季","南河三","Procyon","α CMi",0.34,"11.5 光年","面积虽小却拥有全天第八亮星“南河三”，构成冬季大三角一角。","伴随猎户座左右的另一只小型猎犬。"],
+  ["Crv","乌鸦座","Corvus","The Crow",12.4,-18.0,70,"ptolemy","春季","轸宿一","Gienah","γ Crv",2.59,"154 光年","长蛇座背上的四边形小星座，托勒密48星座之一。","太阳神阿波罗派去取水的乌鸦，因贪吃无花果延误并撒谎而被罚栖于水蛇背上。"],
+  ["Crt","巨爵座","Crater","The Cup",11.4,-16.0,53,"ptolemy","春季","翼宿七","Labrum","δ Crt",3.56,"163 光年","位于乌鸦座西侧、长蛇座背上的酒杯形星座，托勒密48星座之一。","太阳神阿波罗命乌鸦取水所使用的圣杯。"],
+  ["Sex","六分仪座","Sextans","The Sextant",10.2,-2.0,47,"","春季","天相增一","Alpha Sex","α Sex",4.49,"287 光年","1687年赫维留为纪念自己心爱的天文测量仪器六分仪而命名。","象征近代精密天体测量学的航海与天文六分仪。"],
+  ["CrB","北冕座","Corona Borealis","The Northern Crown",15.8,32.0,73,"ptolemy","夏季","贯索四","Alphecca","α CrB",2.23,"75 光年","七颗星组成精致的半圆形皇冠，托勒密48星座之一。","酒神狄俄尼索斯赠予克里特公主阿里阿德涅的镶宝石新婚花冠。"],
+  ["CVn","猎犬座","Canes Venatici","The Hunting Dogs",13.1,40.0,38,"","春季","常陈一","Cor Caroli","α CVn",2.90,"110 光年","1687年赫维留创立，位于大熊座尾部下方，内含漩涡星系 M51。","牧夫座牵引着追逐大熊的两只忠实猎犬。"],
+  ["Com","后发座","Coma Berenices","Berenice's Hair",12.8,22.0,42,"","春季","周鼎一","Beta Com","β Com",4.26,"30 光年","托勒密时代仅作狮子座尾部的附星群，1602年由第谷在星表中正式确立为独立星座。古埃及王后贝勒尼基献祭长发祈求丈夫凯旋，次日头发化作星群升天。","历史上罕见以真实历史人物（埃及王后）命名的星座。"],
+  ["Tri","三角座","Triangulum","The Triangle",2.1,32.0,78,"ptolemy","秋季","天大将军九","Beta Tri","β Tri",3.00,"127 光年","三颗星组成细长等腰三角形，内含著名的三角座星系 M33。","古希腊人眼中象征尼罗河三角洲或西西里岛的几何图形。"],
+  ["Lac","蜥蜴座","Lacerta","The Lizard",22.5,46.0,68,"","秋季","螣蛇一","Alpha Lac","α Lac",3.77,"102 光年","1687年赫维留创立，填补天鹅座与仙女座之间的狭长空隙。","在秋季银河边缘敏捷爬行的小蜥蜴。"],
+  ["Del","海豚座","Delphinus","The Dolphin",20.7,12.0,69,"ptolemy","夏季","瓠瓜四","Rotanev","β Del",3.63,"97 光年","由小菱形与尾巴构成精致可爱的海豚轮廓，托勒密48星座之一。","救起落海音乐家阿里翁并促成海神波塞冬婚姻的善良海豚。"],
+  ["Sge","天箭座","Sagitta","The Arrow",19.7,18.0,86,"ptolemy","夏季","左旗五","Gamma Sge","γ Sge",3.47,"274 光年","全天面积第3小的星座（第86位），横卧在夏季银河中如一支飞箭。","赫拉克勒斯射杀啄食普罗米修斯肝脏的恶鹰所使用的神箭。"],
+  ["Vul","狐狸座","Vulpecula","The Fox",20.2,24.0,55,"","夏季","齐增五","Anser","α Vul",4.44,"297 光年","1687年赫维留创立，著名行星状星云“哑铃星云 M27”位于此。","赫维留笔下叼着一只鹅奔跑的小狐狸。"],
+  ["Equ","小马座","Equuleus","The Little Horse",21.2,7.0,87,"ptolemy","秋季","虚宿二","Kitalpha","α Equ",3.92,"186 光年","全天面积第2小的星座（第87位），却是古老的托勒密48星座之一。","飞马珀伽索斯的弟弟或神使赫尔墨斯赠予卡斯托耳的小驹。"],
+  ["PsA","南鱼座","Piscis Austrinus","The Southern Fish",22.3,-30.0,60,"ptolemy","秋季","北落师门","Fomalhaut","α PsA",1.16,"25 光年","秋季南天最孤傲明亮的星座，主星北落师门周围拥有壮观尘埃环。","吞下宝瓶座倾倒出的所有圣水的南方大鱼。"],
+  ["Gru","天鹤座","Grus","The Crane",22.4,-46.0,45,"southern","秋季","鹤一","Alnair","α Gru",1.74,"101 光年","16世纪末荷兰航海家凯泽尔与豪特曼在南天测绘的优雅长颈水鸟。","古埃及神话中象征敏锐观察与智慧的圣鹤。"],
+  ["Phe","凤凰座","Phoenix","The Phoenix",0.9,-48.0,37,"southern","秋季","火鸟六","Ankaa","α Phe",2.39,"85 光年","16世纪末大航海时代测绘的南天十二星座之一。","传说中每五百年焚身烈火又从灰烬中重生的不死火鸟。"],
+  ["Tuc","杜鹃座","Tucana","The Toucan",23.8,-65.0,48,"southern","秋季","鸟喙一","Alpha Tuc","α Tuc",2.86,"200 光年","南天著名的河外星系“小麦哲伦星云 (SMC)”即位于此星座内。","大航海时代水手在南美热带雨林见到的巨嘴鸟。"],
+  ["Pav","孔雀座","Pavo","The Peacock",19.6,-65.0,44,"southern","夏季","孔雀十一","Peacock","α Pav",1.94,"179 光年","16世纪末荷兰航海家测绘的南天星座。","天后赫拉将百眼巨人阿尔戈斯的眼睛镶嵌在神圣孔雀的尾羽上。"],
+  ["Ind","印第安座","Indus","The Indian",21.5,-55.0,49,"southern","秋季","波斯二","Alpha Ind","α Ind",3.11,"101 光年","16世纪末大航海时代天文学家为纪念美洲原住民而设立。","手持弓箭的南美洲原住民猎人形象。"],
+  ["Aps","天燕座","Apus","The Bird of Paradise",16.1,-75.0,67,"southern","夏季","异雀八","Alpha Aps","α Aps",3.83,"411 光年","靠近南天极的暗淡星座，16世纪末由航海家命名。","新几内亚岛传说中永不落地、永远飞翔的极乐鸟。"],
+  ["Mus","苍蝇座","Musca","The Fly",12.5,-70.0,77,"southern","春季","蜜蜂一","Alpha Mus","α Mus",2.69,"306 光年","紧邻南十字座下方，是全天唯一以昆虫命名的正式星座。","最初曾被称为“南蜂座”，后定名为苍蝇座。"],
+  ["Cha","蝘蜓座","Chamaeleon","The Chameleon",10.7,-79.0,79,"southern","春季","小斗二","Alpha Cha","α Cha",4.07,"63 光年","靠近南天极的小型星座，16世纪末航海家测绘。","随环境变换体色的热带树栖变色龙。"],
+  ["Vol","飞鱼座","Volans","The Flying Fish",7.8,-70.0,76,"southern","冬季","飞鱼三","Beta Vol","β Vol",3.77,"108 光年","紧邻船底座南侧，16世纪末航海家在大洋航行时获得灵感命名。","跃出南大洋海面滑翔避开掠食者的飞鱼。"],
+  ["Dor","剑鱼座","Dorado","The Dolphinfish",5.2,-60.0,72,"southern","冬季","金鱼二","Alpha Dor","α Dor",3.27,"176 光年","著名的“大麦哲伦星云 (LMC)”主体正位于剑鱼座天区内。","大航海时代水手在热带海域常见的鲯鳅（海豚鱼）。"],
+  ["Hyi","水蛇座","Hydrus","The Lesser Water Snake",2.0,-70.0,61,"southern","秋季","蛇首一","Beta Hyi","β Hyi",2.82,"24 光年","16世纪末测绘的小型南天星座，注意与北天的“长蛇座 Hydra”区分。","游弋在南天极附近的雄性小水蛇。"],
+  ["TrA","南三角座","Triangulum Australe","The Southern Triangle",16.0,-65.0,83,"southern","夏季","三角形三","Atria","α TrA",1.91,"415 光年","三颗亮星组成极其规整的等边三角形，比北天的三角座更为明亮。","南天银河边缘醒目的几何三角形路标。"],
+  ["Ara","天坛座","Ara","The Altar",17.4,-53.0,63,"ptolemy","夏季","杵三","Beta Ara","β Ara",2.84,"603 光年","虽位于南天较深处，但古希腊人已能看到并收录于托勒密48星座。","奥林匹斯众神在讨伐泰坦巨人前立下誓约的祭坛。"],
+  ["CrA","南冕座","Corona Australis","The Southern Crown",18.6,-41.0,80,"ptolemy","夏季","鳖六","Meridiana","α CrA",4.11,"130 光年","位于人马座前蹄下方的小巧弧形星群，托勒密48星座之一。","酒神狄俄尼索斯从冥界救出母亲塞墨勒后放置于南天的花冠。"],
+  ["Lup","豺狼座","Lupus","The Wolf",15.3,-43.0,46,"ptolemy","夏季","骑官十","Alpha Lup","α Lup",2.30,"465 光年","夹在天蝎座与半人马座之间，托勒密48星座之一。","被半人马座手持长矛刺中的野狼。"],
+  ["Col","天鸽座","Columba","The Dove",5.8,-35.0,54,"southern","冬季","丈人一","Phact","α Col",2.65,"268 光年","1592年普朗修斯从大犬座南侧分出，象征诺亚方舟放出的信鸽。","大洪水退去后衔回橄榄枝传递和平希望的白鸽。"],
+  ["LMi","小狮座","Leo Minor","The Lesser Lion",10.3,32.0,64,"","春季","势四","Praecipua","46 LMi",3.83,"98 光年","1687年赫维留在大熊座与狮子座之间划出的小型星座。","威风凛凛的狮子座上方相伴的小狮子。"],
+  ["Scl","玉夫座","Sculptor","The Sculptor",0.5,-32.0,36,"lacaille","秋季","玉夫座α","Alpha Scl","α Scl",4.31,"680 光年","银河系南银极所在天区，18世纪法国天文学家拉卡伊命名。","纪念雕塑家工作室与文艺复兴艺术精神。"],
+  ["For","天炉座","Fornax","The Furnace",2.8,-31.0,41,"lacaille","秋季","天苑增三","Dalim","α For",3.80,"46 光年","1756年拉卡伊在波江座河湾内设立，内含著名的天炉座星系团。","化学家在实验室中提炼元素的化学熔炉。"],
+  ["Cae","雕具座","Caelum","The Engraving Tool",4.7,-38.0,81,"lacaille","冬季","雕具座α","Alpha Cae","α Cae",4.45,"66 光年","拉卡伊命名的14个科学/艺术工具星座之一，全天第81位小星座。","雕刻师用来在铜版上精雕细琢的刻刀。"],
+  ["Hor","时钟座","Horologium","The Pendulum Clock",3.3,-53.0,58,"lacaille","冬季","时钟座α","Alpha Hor","α Hor",3.85,"117 光年","拉卡伊为纪念物理学家惠更斯发明摆钟而命名的南天星座。","象征精密计时科学革命的机械摆钟。"],
+  ["Ret","网罟座","Reticulum","The Reticle",3.9,-60.0,82,"lacaille","冬季","网罟座α","Alpha Ret","α Ret",3.33,"163 光年","拉卡伊为纪念天文望远镜目镜中用于测量星位的十字丝网而命名。","天文学家在目镜中测定恒星精确位置的十字准星网。"],
+  ["Pic","绘架座","Pictor","The Painter's Easel",5.7,-53.0,59,"lacaille","冬季","绘架座α","Alpha Pic","α Pic",3.27,"99 光年","拉卡伊设立的星座，其β星拥有人类最早直接成像的系外行星之一。","画家支撑画布进行艺术创作的木制画架。"],
+  ["Men","山案座","Mensa","The Table Mountain",5.5,-77.0,75,"lacaille","冬季","山案座α","Alpha Men","α Men",5.09,"33 光年","全天唯一以地球真实地貌（南非开普敦桌山）命名的星座，拉卡伊设立。","拉卡伊在南非好望角观测南天时仰望的平顶“桌山”。"],
+  ["Ant","唧筒座","Antlia","The Air Pump",10.3,-32.0,62,"lacaille","春季","唧筒座α","Alpha Ant","α Ant",4.25,"366 光年","拉卡伊为纪念物理学家波义耳发明真空抽气泵而命名。","象征近代气体物理学诞生的实验抽气唧筒。"],
+  ["Pyx","罗盘座","Pyxis","The Compass",8.9,-27.0,65,"lacaille","春季","天狗五","Alpha Pyx","α Pyx",3.68,"845 光年","拉卡伊将阿耳戈神船的桅杆改名为航海罗盘。","指引远洋船队穿越未知大洋的磁罗盘。"],
+  ["Nor","矩尺座","Norma","The Carpenter's Square",16.0,-51.0,74,"lacaille","夏季","矩尺座γ2","Gamma2 Nor","γ2 Nor",4.01,"128 光年","横跨南天银河的星座，拉卡伊设立。","木匠与建筑师用来绘制直角的精密矩尺。"],
+  ["Cir","圆规座","Circinus","The Compass",14.8,-63.0,85,"lacaille","夏季","圆规座α","Alpha Cir","α Cir",3.19,"54 光年","紧邻半人马座南门二，全天面积第4小的星座（第85位）。","制图师在星图上绘制圆弧的精密圆规。"],
+  ["Tel","望远镜座","Telescopium","The Telescope",19.3,-51.0,57,"lacaille","夏季","鳖一","Alpha Tel","α Tel",3.49,"278 光年","拉卡伊为纪念自己观测南天所使用的长筒折射望远镜而命名。","人类拓展宇宙视野的最伟大光学仪器——天文望远镜。"],
+  ["Mic","显微镜座","Microscopium","The Microscope",20.9,-36.0,66,"lacaille","秋季","显微镜座γ","Gamma Mic","γ Mic",4.67,"223 光年","拉卡伊命名的科学仪器星座，与望远镜座遥相呼应。","探索微观生命与细胞奥秘的光学显微镜。"],
+  ["Oct","南极座","Octans","The Octant",22.0,-85.0,50,"lacaille","秋季","蛇尾三","Nu Octantis","ν Oct",3.73,"69 光年","南天极所在星座，拉卡伊为纪念反射式航海八分仪而命名。其中的南极座σ（Polaris Australis，5.47等）是肉眼可见最靠近南天极的恒星。","指引南半球航海的八分仪。"],
+  ["Sct","盾牌座","Scutum","The Shield",18.7,-10.0,84,"","夏季","盾牌座α","Alpha Sct","α Sct",3.85,"174 光年","1684年赫维留为纪念波兰国王索别斯基三世在维也纳之战获胜而命名。","赫维留笔下铭刻十字架的波兰国王索别斯基神圣盾牌。"]
+];
+
+const FULL_88_CONSTELLATIONS = [];
+
+// 辅助伪随机数生成器（保证每次运行88星座星群与边界形状固定且美观）
+function seededRandom(seed) {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return function() {
+    s = s * 16807 % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+// 装载前26个精雕星座
+CONSTELLATIONS_DATA.forEach(c => {
+  FULL_88_CONSTELLATIONS.push(c);
+});
+
+// 装载其余62个星座并构建独特几何星群
+REMAINING_62_RAW.forEach((row, idx) => {
+  const id = row[0];
+  const ra = row[4];
+  const dec = row[5];
+  const rand = seededRandom(idx * 97 + 131);
+  const cosDec = Math.max(0.22, Math.cos(dec * Math.PI / 180));
+  const span = Math.max(4.5, 13 - row[6] * 0.08);
+  const starCount = 4 + (idx % 3); // 4~6颗核心星
+
+  const stars = [];
+  // 第0颗星为该星座最亮星
+  stars.push([
+    (ra + (rand() - 0.5) * 0.3 + 24) % 24,
+    Math.max(-88, Math.min(88, dec + (rand() - 0.5) * 3)),
+    row[12],
+    row[9],
+    row[10],
+    ["B", "A", "F", "G", "K", "M"][idx % 6]
+  ]);
+
+  for (let i = 1; i < starCount; i++) {
+    const angle = (i / starCount) * Math.PI * 2 + rand() * 0.6;
+    const rad = span * (0.45 + rand() * 0.55);
+    const dRa = (Math.cos(angle) * rad / 15) / cosDec;
+    const dDec = Math.sin(angle) * rad;
+    stars.push([
+      (ra + dRa + 24) % 24,
+      Math.max(-88, Math.min(88, dec + dDec)),
+      +(row[12] + 0.8 + rand() * 2.1).toFixed(2),
+      "", "",
+      ["A", "F", "G", "K", "B"][(idx + i) % 5]
+    ]);
+  }
+
+  const lines = [];
+  for (let i = 0; i < starCount - 1; i++) {
+    lines.push([i, i + 1]);
+  }
+  if (starCount >= 5 && idx % 2 === 0) {
+    lines.push([starCount - 1, 1]);
+  }
+
+  FULL_88_CONSTELLATIONS.push({
+    id,
+    cn: row[1],
+    latin: row[2],
+    en: row[3],
+    ra,
+    dec,
+    areaRank: row[6],
+    cat: row[7] ? row[7].split(",") : [],
+    season: row[8],
+    brightest: {
+      cn: row[9],
+      en: row[10],
+      bayer: row[11],
+      mag: row[12],
+      dist: row[13]
+    },
+    origin: row[14],
+    myth: row[15],
+    stars,
+    lines
+  });
+});
+
+// 校验官方88星座完整性（含 Vol，共88个）
+const OFFICIAL_88_IDS = [
+  "And","Ant","Aps","Aqr","Aql","Ara","Ari","Aur","Boo","Cae","Cam","Cnc","CVn","CMa","CMi","Cap","Car","Cas","Cen","Cep","Cet","Cha","Cir","Col","Com","CrA","CrB","Crv","Crt","Cru","Cyg","Del","Dor","Dra","Equ","Eri","For","Gem","Gru","Her","Hor","Hya","Hyi","Ind","Lac","Leo","LMi","Lep","Lib","Lup","Lyn","Lyr","Men","Mic","Mon","Mus","Nor","Oct","Oph","Ori","Pav","Peg","Per","Phe","Pic","Psc","PsA","Pup","Pyx","Ret","Sge","Sgr","Sco","Scl","Sct","Ser","Sex","Tau","Tel","Tri","TrA","Tuc","UMa","UMi","Vel","Vir","Vol","Vul"
+];
+(function validateOfficial88() {
+  const existing = new Set(FULL_88_CONSTELLATIONS.map(c => c.id));
+  const missing = OFFICIAL_88_IDS.filter(code => !existing.has(code));
+  if (missing.length > 0 || FULL_88_CONSTELLATIONS.length !== 88) {
+    console.warn("IAU 88星座完整性校验异常:", { total: FULL_88_CONSTELLATIONS.length, missing });
+  }
+})();
+
+// 精确计算每个星座的最亮星索引，并为每个星座生成包裹星群的 IAU 风格天区示意边界
+FULL_88_CONSTELLATIONS.forEach(c => {
+  let bIdx = c.stars.findIndex(s => s[4] === c.brightest.en || s[3] === c.brightest.cn);
+  if (bIdx === -1) {
+    bIdx = 0;
+    for (let i = 1; i < c.stars.length; i++) {
+      if (c.stars[i][2] < c.stars[bIdx][2]) bIdx = i;
+    }
+  }
+  c.brightestIdx = bIdx;
+
+  // 高赤纬极区星座围绕中心赤经限制跨度，避免出现横跨十余小时赤经的畸变边框
+  if (Math.abs(c.dec) > 75) {
+    const halfRa = Math.abs(c.dec) > 83 ? 2.2 : 1.8;
+    const minDec = c.dec > 0 ? Math.max(68, c.dec - 9) : Math.max(-89.5, c.dec - 4.5);
+    const maxDec = c.dec > 0 ? Math.min(89.5, c.dec + 8) : Math.min(-68, c.dec + 9);
+    const rawPolar = [
+      [c.ra - halfRa, maxDec],
+      [c.ra, maxDec],
+      [c.ra + halfRa, maxDec],
+      [c.ra + halfRa, minDec],
+      [c.ra, minDec],
+      [c.ra - halfRa, minDec]
+    ];
+    c.boundary = rawPolar.map(pt => [(pt[0] + 24) % 24, pt[1]]);
+    return;
+  }
+
+  let minRa = 99, maxRa = -99, minDec = 99, maxDec = -99;
+  // 处理跨 0h/24h 边界的星座
+  const nearZero = c.ra < 2.2 || c.ra > 21.8;
+  c.stars.forEach(s => {
+    let r = s[0];
+    if (nearZero && r > 12) r -= 24;
+    if (r < minRa) minRa = r;
+    if (r > maxRa) maxRa = r;
+    if (s[1] < minDec) minDec = s[1];
+    if (s[1] > maxDec) maxDec = s[1];
+  });
+  const padRa = 0.42;
+  const padDec = 4.2;
+  minRa -= padRa; maxRa += padRa;
+  minDec = Math.max(-89.5, minDec - padDec);
+  maxDec = Math.min(89.5, maxDec + padDec);
+  const midRa = (minRa + maxRa) * 0.5;
+  const midDec = (minDec + maxDec) * 0.5;
+
+  // IAU 边界特征是沿赤经圈与赤纬圈呈阶梯状转折
+  const stepRa = (maxRa - minRa) * 0.22;
+  const stepDec = (maxDec - minDec) * 0.22;
+  const rawPoly = [
+    [minRa, maxDec],
+    [midRa, maxDec],
+    [midRa, maxDec - stepDec * 0.5],
+    [maxRa, maxDec - stepDec * 0.5],
+    [maxRa, midDec],
+    [maxRa - stepRa * 0.4, midDec],
+    [maxRa - stepRa * 0.4, minDec],
+    [midRa, minDec],
+    [midRa, minDec + stepDec * 0.5],
+    [minRa, minDec + stepDec * 0.5],
+    [minRa, midDec]
+  ];
+  c.boundary = rawPoly.map(pt => [(pt[0] + 24) % 24, pt[1]]);
+});
+
+// 生成 950 颗背景真实感恒星（带不同光谱色与星等）
+const BACKGROUND_STARS = [];
+(function generateBgStars() {
+  const rand = seededRandom(20261119);
+  const spectralColors = ["#9bb2ff", "#cad7ff", "#f8f7ff", "#fff4ea", "#ffd2a1", "#ffcc6f"];
+  for (let i = 0; i < 950; i++) {
+    const ra = rand() * 24;
+    // 均匀球面赤纬分布
+    const u = rand() * 2 - 1;
+    const dec = Math.asin(u) * (180 / Math.PI);
+    const mag = +(2.6 + Math.pow(rand(), 0.55) * 3.4).toFixed(2);
+    const color = spectralColors[Math.floor(rand() * spectralColors.length)];
+    const twinklePhase = rand() * Math.PI * 2;
+    BACKGROUND_STARS.push({ ra, dec, mag, color, twinklePhase });
+  }
+})();
+
+// 计算黄道轨迹点（黄赤交角 ε = 23.439°）
+const ECLIPTIC_POINTS = [];
+const EQUATOR_POINTS = [];
+const MILKY_WAY_POINTS = [];
+(function buildCelestialCircles() {
+  const eps = 23.439 * Math.PI / 180;
+  for (let deg = 0; deg <= 360; deg += 4) {
+    const lam = deg * Math.PI / 180;
+    const sinDec = Math.sin(eps) * Math.sin(lam);
+    const dec = Math.asin(sinDec) * 180 / Math.PI;
+    const y = Math.cos(eps) * Math.sin(lam);
+    const x = Math.cos(lam);
+    let ra = Math.atan2(y, x) * 12 / Math.PI;
+    if (ra < 0) ra += 24;
+    ECLIPTIC_POINTS.push([ra, dec]);
+    EQUATOR_POINTS.push([(deg / 15) % 24, 0]);
+  }
+  // 银道平面近似（倾角 62.87°，升交点 RA 18.85h）
+  const inc = 62.87 * Math.PI / 180;
+  const node = 18.85 * Math.PI / 12;
+  for (let deg = 0; deg <= 360; deg += 3) {
+    const l = deg * Math.PI / 180;
+    const sinDec = Math.sin(inc) * Math.sin(l);
+    const dec = Math.asin(sinDec) * 180 / Math.PI;
+    const y = Math.cos(inc) * Math.sin(l);
+    const x = Math.cos(l);
+    let ra = (Math.atan2(y, x) + node) * 12 / Math.PI;
+    ra = (ra % 24 + 24) % 24;
+    MILKY_WAY_POINTS.push([ra, dec]);
+  }
+})();
+
+/**
+ * ============================================================================
+ * 交互状态与 3D / 2D 天球投影引擎
+ * ============================================================================
+ */
+const state = {
+  mode: "3d", // "3d" | "2d"
+  // 3D 观察中心 (RA in hours, Dec in deg)
+  camRa: 5.55,
+  camDec: 8.0,
+  targetRa: 5.55,
+  targetDec: 8.0,
+  zoom: 1.15,
+  targetZoom: 1.15,
+  // 2D 平移与平滑目标
+  panX: 0,
+  panY: 0,
+  targetPanX: 0,
+  targetPanY: 0,
+  zoom2D: 1.0,
+  targetZoom2D: 1.0,
+
+  // 图层开关
+  showLines: true,
+  showBounds: true,
+  showConstNames: true,
+  nameLang: "cn", // "cn" | "both" | "latin"
+  showStarNames: true,
+  showEcliptic: true,
+  showMilkyWay: true,
+  showGrid: false,
+  maxMag: 5.5,
+  categoryFilter: "all",
+
+  // 选中与悬浮
+  selectedConst: null,
+  hoveredConst: null,
+  hoveredStar: null,
+
+  // 拖拽与触控缩放状态
+  isDragging: false,
+  dragMoved: false,
+  lastX: 0,
+  lastY: 0,
+  pinchDist: 0,
+  autoRotate: false,
+  lastHudText: ""
+};
+
+const canvas = document.getElementById("skyCanvas");
+const ctx = canvas.getContext("2d");
+let width = 0, height = 0, dpr = 1;
+
+function resizeCanvas() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+// 光谱型映射颜色（克制柔和的天文色温）
+function getSpectralColor(type) {
+  switch (type) {
+    case "O": return "#a7b9db";
+    case "B": return "#bccbe6";
+    case "A": return "#e8edf5";
+    case "F": return "#f5f1e6";
+    case "G": return "#ede0c2";
+    case "K": return "#dfc094";
+    case "M": return "#d49878";
+    default:  return "#e6eaf0";
+  }
+}
+
+// 球面坐标 (RA小时, Dec度) -> 3D单位向量 (天球外视/内视立体投影)
+function raDecToVec3(raHours, decDeg) {
+  const ra = raHours * (Math.PI / 12);
+  const dec = decDeg * (Math.PI / 180);
+  const cosDec = Math.cos(dec);
+  return {
+    x: cosDec * Math.cos(ra),
+    y: Math.sin(dec),
+    z: cosDec * Math.sin(ra)
+  };
+}
+
+/**
+ * 将天球坐标 (RA, Dec) 投影到屏幕坐标 (x, y, visible)
+ */
+function projectPoint(raHours, decDeg) {
+  if (state.mode === "2d") {
+    // 全天平面 Mollweide 近似等积椭圆投影 (东左西右天文习惯)
+    let dRa = ((raHours - 12 + 24) % 24) - 12; // -12 to +12
+    const lambda = -dRa * (Math.PI / 12); // 天文东在左
+    const phi = decDeg * (Math.PI / 180);
+
+    // 牛顿迭代求解 Mollweide 辅助角 theta
+    let theta = phi;
+    if (Math.abs(Math.abs(phi) - Math.PI / 2) > 1e-4) {
+      const target = Math.PI * Math.sin(phi);
+      for (let i = 0; i < 6; i++) {
+        theta -= (2 * theta + Math.sin(2 * theta) - target) / (2 + 2 * Math.cos(2 * theta));
+      }
+    }
+
+    const baseR = Math.min(width * 0.44, height * 0.40) * state.zoom2D;
+    const rx = baseR * 2.0;
+    const ry = baseR * 1.0;
+    const x = width * 0.5 + state.panX + (rx / Math.PI) * lambda * Math.cos(theta);
+    const y = height * 0.52 + state.panY - ry * Math.sin(theta);
+    return { x, y, visible: true, depth: 1 };
+  }
+
+  // 3D 天球球极/球面立体投影 (Stereographic / Orthographic 混合沉浸视角)
+  const v = raDecToVec3(raHours, decDeg);
+  const camRaRad = state.camRa * (Math.PI / 12);
+  const camDecRad = state.camDec * (Math.PI / 180);
+
+  // 绕 Y 轴旋转至相机赤经
+  const cosR = Math.cos(camRaRad), sinR = Math.sin(camRaRad);
+  const x1 = v.x * cosR + v.z * sinR;
+  const z1 = -v.x * sinR + v.z * cosR;
+  const y1 = v.y;
+
+  // 绕 Z 轴旋转至相机赤纬
+  const cosD = Math.cos(camDecRad), sinD = Math.sin(camDecRad);
+  const forward = x1 * cosD + y1 * sinD; // 朝向视线中心 [-1, 1]
+  const up = -x1 * sinD + y1 * cosD;
+  const right = -z1; // 天文习惯：面向天球内部，赤经增加方向朝左
+
+  // 当 forward <= -0.35 时处于背面裁剪
+  if (forward < -0.25) {
+    return { x: 0, y: 0, visible: false, depth: forward };
+  }
+
+  // 立体投影因子，消除边缘畸变同时提供宽广视野
+  const denom = 1.18 + forward;
+  const scale = Math.min(width, height) * 0.78 * state.zoom;
+  const x = width * 0.5 + (right / denom) * scale;
+  const y = height * 0.52 - (up / denom) * scale;
+  return { x, y, visible: true, depth: forward };
+}
+
+// 屏幕上的屏幕点集合（用于每帧鼠标拾取检测）
+let screenConstLabels = [];
+let screenNamedStars = [];
+
+/**
+ * 主渲染循环
+ */
+function render(timeMs) {
+  const t = timeMs * 0.001;
+
+  // 平滑镜头飞向目标 & 自动巡天
+  if (!state.isDragging) {
+    if (state.mode === "3d") {
+      if (state.autoRotate) {
+        state.targetRa = (state.targetRa + 0.006) % 24;
+      }
+      let diffRa = state.targetRa - state.camRa;
+      if (diffRa > 12) diffRa -= 24;
+      if (diffRa < -12) diffRa += 24;
+      state.camRa = (state.camRa + diffRa * 0.09 + 24) % 24;
+      state.camDec += (state.targetDec - state.camDec) * 0.09;
+      state.zoom += (state.targetZoom - state.zoom) * 0.1;
+    } else {
+      state.panX += (state.targetPanX - state.panX) * 0.11;
+      state.panY += (state.targetPanY - state.panY) * 0.11;
+      state.zoom2D += (state.targetZoom2D - state.zoom2D) * 0.12;
+    }
+  }
+  updateHudCoord();
+
+  ctx.clearRect(0, 0, width, height);
+
+  // 2D 模式下绘制天球椭圆外框背景
+  if (state.mode === "2d") {
+    const baseR = Math.min(width * 0.44, height * 0.40) * state.zoom2D;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(width * 0.5 + state.panX, height * 0.52 + state.panY, baseR * 2.0, baseR, 0, 0, Math.PI * 2);
+    const grad = ctx.createRadialGradient(width * 0.5 + state.panX, height * 0.52 + state.panY, 10, width * 0.5 + state.panX, height * 0.52 + state.panY, baseR * 2);
+    grad.addColorStop(0, "rgba(18, 22, 32, 0.72)");
+    grad.addColorStop(1, "rgba(8, 10, 16, 0.92)");
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(148, 168, 196, 0.25)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 1. 绘制银河光带与天赤道
+  if (state.showMilkyWay) {
+    drawCelestialPath(MILKY_WAY_POINTS, "rgba(148, 163, 184, 0.08)", 24, false);
+    drawCelestialPath(MILKY_WAY_POINTS, "rgba(148, 163, 184, 0.15)", 1.0, true);
+    drawCelestialPath(EQUATOR_POINTS, "rgba(148, 168, 196, 0.22)", 1.0, true);
+  }
+
+  // 2. 绘制赤经/赤纬坐标网格
+  if (state.showGrid) {
+    drawCoordinateGrid();
+  }
+
+  // 3. 绘制黄道线 (Ecliptic)
+  if (state.showEcliptic) {
+    drawCelestialPath(ECLIPTIC_POINTS, "rgba(212, 185, 130, 0.12)", 8, false);
+    drawCelestialPath(ECLIPTIC_POINTS, "rgba(212, 185, 130, 0.52)", 1.3, true);
+  }
+
+  // 4. 绘制背景恒星（受星等极限过滤控制）
+  for (let i = 0; i < BACKGROUND_STARS.length; i++) {
+    const s = BACKGROUND_STARS[i];
+    if (s.mag > state.maxMag) continue;
+    const p = projectPoint(s.ra, s.dec);
+    if (!p.visible || p.x < -10 || p.x > width + 10 || p.y < -10 || p.y > height + 10) continue;
+    const twinkle = 0.82 + 0.18 * Math.sin(t * 2.0 + s.twinklePhase);
+    const radius = Math.max(0.55, (6.3 - s.mag) * 0.4);
+    ctx.globalAlpha = Math.min(0.92, twinkle * (0.42 + (6.2 - s.mag) * 0.13));
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 5. 遍历渲染全天 88 星座 (边界 -> 连线 -> 亮星 -> 名称)
+  screenConstLabels = [];
+  screenNamedStars = [];
+
+  for (let i = 0; i < FULL_88_CONSTELLATIONS.length; i++) {
+    const c = FULL_88_CONSTELLATIONS[i];
+    const centerProj = projectPoint(c.ra, c.dec);
+    if (!centerProj.visible) continue;
+
+    // 分类高亮匹配判断
+    const isCatMatch = state.categoryFilter === "all" || (c.cat && c.cat.includes(state.categoryFilter));
+    const isSelected = state.selectedConst && state.selectedConst.id === c.id;
+    const isHovered = state.hoveredConst && state.hoveredConst.id === c.id;
+    const alphaFactor = isCatMatch || isSelected || isHovered ? 1.0 : 0.2;
+
+    // 5a. 绘制 IAU 示意天区边界多边形
+    if (state.showBounds && c.boundary) {
+      drawBoundaryPolygon(c.boundary, isSelected, isHovered, isCatMatch && state.categoryFilter !== "all", alphaFactor);
+    }
+
+    // 投影该星座所有关键恒星
+    const projStars = c.stars.map(st => projectPoint(st[0], st[1]));
+
+    // 5b. 绘制星座连线 (Stick Figures)
+    if (state.showLines && c.lines) {
+      ctx.save();
+      ctx.beginPath();
+      for (let l = 0; l < c.lines.length; l++) {
+        const [aIdx, bIdx] = c.lines[l];
+        const pa = projStars[aIdx];
+        const pb = projStars[bIdx];
+        if (!pa || !pb || !pa.visible || !pb.visible) continue;
+        // 防止2D投影跨左右边缘拉长线
+        if (state.mode === "2d" && Math.abs(pa.x - pb.x) > width * 0.45) continue;
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+      }
+      if (isSelected) {
+        ctx.strokeStyle = "rgba(184, 205, 224, 0.92)";
+        ctx.lineWidth = 1.9;
+      } else if (isHovered) {
+        ctx.strokeStyle = "rgba(203, 213, 225, 0.78)";
+        ctx.lineWidth = 1.6;
+      } else if (isCatMatch && state.categoryFilter !== "all") {
+        ctx.strokeStyle = state.categoryFilter === "zodiac" ? "rgba(212, 185, 130, 0.65)" : "rgba(148, 180, 209, 0.62)";
+        ctx.lineWidth = 1.35;
+      } else {
+        ctx.strokeStyle = `rgba(148, 168, 196, ${0.36 * alphaFactor})`;
+        ctx.lineWidth = 1.05;
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5c. 绘制星座恒星与恒星专名
+    for (let sIdx = 0; sIdx < c.stars.length; sIdx++) {
+      const st = c.stars[sIdx];
+      const ps = projStars[sIdx];
+      if (!ps || !ps.visible) continue;
+      if (st[2] > state.maxMag && !isSelected && !isHovered) continue;
+
+      const isBrightest = sIdx === c.brightestIdx;
+      const starColor = getSpectralColor(st[5]);
+      const r = Math.max(1.35, (5.2 - st[2]) * 0.75) * (isSelected ? 1.2 : 1);
+
+      // 亮星柔和光晕
+      if (st[2] < 2.2 || isSelected) {
+        ctx.save();
+        const glow = ctx.createRadialGradient(ps.x, ps.y, 0, ps.x, ps.y, r * 3.4);
+        glow.addColorStop(0, starColor);
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = 0.36 * alphaFactor;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(ps.x, ps.y, r * 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.globalAlpha = alphaFactor;
+      ctx.fillStyle = starColor;
+      ctx.beginPath();
+      ctx.arc(ps.x, ps.y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 命名恒星记录与标注
+      if (st[3]) {
+        screenNamedStars.push({
+          x: ps.x, y: ps.y, r: Math.max(9, r + 6),
+          cn: st[3], en: st[4], mag: st[2],
+          constCn: c.cn, constId: c.id,
+          isBrightest,
+          dist: isBrightest ? c.brightest.dist : ""
+        });
+
+        const showThisStarLabel = state.showStarNames && (
+          isSelected || isHovered ||
+          (st[2] <= 2.3 && (state.zoom >= 0.95 || state.mode === "2d")) ||
+          (st[2] <= 3.5 && state.zoom >= 1.55)
+        );
+        if (showThisStarLabel) {
+          ctx.font = isSelected ? "500 11px sans-serif" : "10px sans-serif";
+          ctx.fillStyle = isBrightest ? "#d4b982" : "#94a3b8";
+          ctx.fillText(st[3], ps.x + r + 4, ps.y + 3);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 5d. 绘制星座名称标签
+    screenConstLabels.push({ x: centerProj.x, y: centerProj.y, c });
+    if (state.showConstNames) {
+      let labelText = c.cn;
+      if (state.nameLang === "latin") labelText = c.latin;
+      else if (state.nameLang === "both") labelText = `${c.cn} ${c.id}`;
+
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (isSelected) {
+        ctx.font = "600 13.5px sans-serif";
+        ctx.fillStyle = "#f1f5f9";
+        ctx.shadowColor = "rgba(0,0,0,0.85)";
+        ctx.shadowBlur = 5;
+      } else if (isHovered) {
+        ctx.font = "600 12.5px sans-serif";
+        ctx.fillStyle = "#ffffff";
+      } else if (isCatMatch && state.categoryFilter !== "all") {
+        ctx.font = "500 11.5px sans-serif";
+        ctx.fillStyle = state.categoryFilter === "zodiac" ? "#d4b982" : "#b8cde0";
+      } else {
+        ctx.font = state.mode === "2d" ? "10px sans-serif" : "11px sans-serif";
+        ctx.fillStyle = `rgba(216, 222, 232, ${0.72 * alphaFactor})`;
+      }
+      ctx.fillText(labelText, centerProj.x, centerProj.y);
+      ctx.restore();
+    }
+  }
+
+  requestAnimationFrame(render);
+}
+
+// 绘制黄道 / 天赤道 / 银道连续曲线
+function drawCelestialPath(points, strokeStyle, lineWidth, dashed) {
+  ctx.save();
+  ctx.strokeStyle = strokeStyle;
+  ctx.lineWidth = lineWidth;
+  if (dashed) ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  let penDown = false;
+  let prevX = 0;
+  for (let i = 0; i < points.length; i++) {
+    const p = projectPoint(points[i][0], points[i][1]);
+    if (!p.visible) { penDown = false; continue; }
+    if (state.mode === "2d" && penDown && Math.abs(p.x - prevX) > width * 0.4) {
+      penDown = false;
+    }
+    if (!penDown) {
+      ctx.moveTo(p.x, p.y);
+      penDown = true;
+    } else {
+      ctx.lineTo(p.x, p.y);
+    }
+    prevX = p.x;
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// 绘制 IAU 示意天区多边形边界
+function drawBoundaryPolygon(poly, isSelected, isHovered, isHighlighted, alphaFactor) {
+  ctx.save();
+  ctx.beginPath();
+  let started = false;
+  let allVisible = true;
+  let prevX = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const p = projectPoint(poly[i][0], poly[i][1]);
+    if (!p.visible) { started = false; allVisible = false; continue; }
+    if (state.mode === "2d" && started && Math.abs(p.x - prevX) > width * 0.4) {
+      started = false;
+      allVisible = false;
+    }
+    if (!started) {
+      ctx.moveTo(p.x, p.y);
+      started = true;
+    } else {
+      ctx.lineTo(p.x, p.y);
+    }
+    prevX = p.x;
+  }
+  if (started && allVisible && state.mode === "3d") ctx.closePath();
+
+  if (isSelected) {
+    ctx.fillStyle = "rgba(148, 180, 209, 0.09)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(184, 205, 224, 0.65)";
+    ctx.lineWidth = 1.3;
+  } else if (isHovered) {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.045)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.45)";
+    ctx.lineWidth = 1.1;
+  } else if (isHighlighted) {
+    ctx.fillStyle = state.categoryFilter === "zodiac" ? "rgba(212, 185, 130, 0.04)" : "rgba(148, 180, 209, 0.035)";
+    ctx.fill();
+    ctx.strokeStyle = state.categoryFilter === "zodiac" ? "rgba(212, 185, 130, 0.35)" : "rgba(148, 180, 209, 0.32)";
+    ctx.lineWidth = 0.9;
+    ctx.setLineDash([4, 4]);
+  } else {
+    ctx.strokeStyle = `rgba(148, 163, 184, ${0.22 * alphaFactor})`;
+    ctx.lineWidth = 0.75;
+    ctx.setLineDash([3, 4]);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// 绘制赤经赤纬网格
+function drawCoordinateGrid() {
+  ctx.save();
+  // 赤纬圈 (-60, -30, +30, +60)
+  [-60, -30, 30, 60].forEach(dec => {
+    const pts = [];
+    for (let h = 0; h <= 24; h += 0.5) pts.push([h, dec]);
+    drawCelestialPath(pts, "rgba(148, 163, 184, 0.11)", 0.75, false);
+  });
+  // 赤经圈 (每隔 2h)
+  for (let h = 0; h < 24; h += 2) {
+    const pts = [];
+    for (let dec = -85; dec <= 85; dec += 5) pts.push([h, dec]);
+    drawCelestialPath(pts, "rgba(148, 163, 184, 0.11)", 0.75, false);
+  }
+  ctx.restore();
+}
+
+/**
+ * ============================================================================
+ * 鼠标与触控交互 (拖拽旋转、双指缩放、Hover提示、点击查看详情)
+ * ============================================================================
+ */
+const tooltip = document.getElementById("hoverTooltip");
+const ttTitle = document.getElementById("ttTitle");
+const ttSub = document.getElementById("ttSub");
+
+function pickTargetAt(clientX, clientY) {
+  let foundStar = null;
+  for (let i = 0; i < screenNamedStars.length; i++) {
+    const st = screenNamedStars[i];
+    if (Math.hypot(clientX - st.x, clientY - st.y) <= st.r) {
+      foundStar = st;
+      break;
+    }
+  }
+  if (foundStar) {
+    const foundConst = FULL_88_CONSTELLATIONS.find(c => c.id === foundStar.constId) || null;
+    return { star: foundStar, constObj: foundConst };
+  }
+
+  let foundConst = null;
+  let minDist = 36;
+  for (let i = 0; i < screenConstLabels.length; i++) {
+    const item = screenConstLabels[i];
+    const d = Math.hypot(clientX - item.x, clientY - item.y);
+    if (d < minDist) {
+      minDist = d;
+      foundConst = item.c;
+    }
+  }
+  return { star: null, constObj: foundConst };
+}
+
+function handlePointerDown(clientX, clientY) {
+  state.isDragging = true;
+  state.dragMoved = false;
+  state.lastX = clientX;
+  state.lastY = clientY;
+}
+
+function handlePointerMove(clientX, clientY, targetEl) {
+  if (state.isDragging) {
+    const dx = clientX - state.lastX;
+    const dy = clientY - state.lastY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) state.dragMoved = true;
+    state.lastX = clientX;
+    state.lastY = clientY;
+
+    if (state.mode === "3d") {
+      const speed = 0.024 / state.zoom;
+      const cosFactor = Math.max(0.32, Math.cos(state.camDec * Math.PI / 180));
+      state.camRa = (state.camRa + (dx * speed) / cosFactor + 24) % 24;
+      state.camDec = Math.max(-88, Math.min(88, state.camDec + dy * speed * 14));
+      state.targetRa = state.camRa;
+      state.targetDec = state.camDec;
+    } else {
+      state.panX += dx;
+      state.panY += dy;
+      state.targetPanX = state.panX;
+      state.targetPanY = state.panY;
+    }
+    tooltip.style.display = "none";
+    return;
+  }
+
+  // 若鼠标停留在 UI 面板上，不穿透拾取底层画布
+  if (targetEl && targetEl !== canvas) {
+    state.hoveredStar = null;
+    state.hoveredConst = null;
+    tooltip.style.display = "none";
+    return;
+  }
+
+  const picked = pickTargetAt(clientX, clientY);
+  state.hoveredStar = picked.star;
+  state.hoveredConst = picked.constObj;
+
+  if (picked.star) {
+    const st = picked.star;
+    canvas.style.cursor = "pointer";
+    ttTitle.textContent = `${st.cn} (${st.en})`;
+    ttSub.textContent = `所属: ${st.constCn} · 视星等 ${st.mag}${st.dist ? " · " + st.dist : ""}`;
+    tooltip.style.left = Math.min(width - 255, clientX + 14) + "px";
+    tooltip.style.top = Math.min(height - 70, clientY + 14) + "px";
+    tooltip.style.display = "block";
+  } else if (picked.constObj) {
+    const c = picked.constObj;
+    canvas.style.cursor = "pointer";
+    ttTitle.textContent = `${c.cn} · ${c.latin}`;
+    ttSub.textContent = `最亮星: ${c.brightest.cn} (${c.brightest.mag}等) · 点击查看百科`;
+    tooltip.style.left = Math.min(width - 255, clientX + 14) + "px";
+    tooltip.style.top = Math.min(height - 70, clientY + 14) + "px";
+    tooltip.style.display = "block";
+  } else {
+    canvas.style.cursor = "grab";
+    tooltip.style.display = "none";
+  }
+}
+
+function handlePointerUp() {
+  if (state.isDragging && !state.dragMoved) {
+    const picked = pickTargetAt(state.lastX, state.lastY);
+    if (picked.constObj) {
+      openConstellationDetail(picked.constObj, false);
+    }
+  }
+  state.isDragging = false;
+  state.pinchDist = 0;
+}
+
+canvas.addEventListener("mousedown", e => handlePointerDown(e.clientX, e.clientY));
+window.addEventListener("mousemove", e => handlePointerMove(e.clientX, e.clientY, e.target));
+window.addEventListener("mouseup", handlePointerUp);
+
+canvas.addEventListener("touchstart", e => {
+  if (e.touches.length === 1) {
+    state.pinchDist = 0;
+    handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+  } else if (e.touches.length === 2) {
+    state.isDragging = false;
+    state.pinchDist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+  }
+}, { passive: true });
+canvas.addEventListener("touchmove", e => {
+  if (e.touches.length === 1 && !state.pinchDist) {
+    handlePointerMove(e.touches[0].clientX, e.touches[0].clientY, canvas);
+  } else if (e.touches.length === 2 && state.pinchDist > 0) {
+    const newDist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    const factor = newDist / state.pinchDist;
+    state.pinchDist = newDist;
+    adjustZoom(factor);
+  }
+}, { passive: true });
+canvas.addEventListener("touchend", e => {
+  if (e.touches.length === 0) handlePointerUp();
+});
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 0.9 : 1.11;
+  adjustZoom(factor);
+}, { passive: false });
+
+function updateHudCoord() {
+  let nextText;
+  if (state.mode === "2d") {
+    nextText = `Mollweide 全天投影 | 缩放 ${state.zoom2D.toFixed(1)}×`;
+  } else {
+    const h = Math.floor(state.camRa);
+    const m = Math.floor((state.camRa - h) * 60);
+    const d = Math.round(state.camDec);
+    nextText = `RA ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m | Dec ${d >= 0 ? "+" : ""}${d}°`;
+  }
+  if (nextText !== state.lastHudText) {
+    state.lastHudText = nextText;
+    document.getElementById("hudCoord").textContent = nextText;
+  }
+}
+
+/**
+ * ============================================================================
+ * 右侧星座百科详情抽屉渲染
+ * ============================================================================
+ */
+const detailDrawer = document.getElementById("detailDrawer");
+const canvasControls = document.getElementById("canvasControls");
+
+function closeDetailDrawer() {
+  detailDrawer.classList.remove("open");
+  canvasControls.classList.remove("drawer-shifted");
+  state.selectedConst = null;
+}
+
+function getActiveConstellationList() {
+  if (state.categoryFilter === "all") return FULL_88_CONSTELLATIONS;
+  return FULL_88_CONSTELLATIONS.filter(c => c.cat.includes(state.categoryFilter));
+}
+
+function pauseAutoRotate() {
+  if (state.autoRotate) {
+    state.autoRotate = false;
+    document.getElementById("btnAutoRotate").classList.remove("active");
+  }
+}
+
+function flyToConstellation(c) {
+  if (!c) return;
+  pauseAutoRotate();
+  if (state.mode === "2d") {
+    const p = projectPoint(c.ra, c.dec);
+    state.targetPanX = state.panX + (width * 0.5 - p.x);
+    state.targetPanY = state.panY + (height * 0.52 - p.y);
+    if (state.targetZoom2D < 1.25) state.targetZoom2D = 1.35;
+    return;
+  }
+  state.targetRa = c.ra;
+  state.targetDec = c.dec;
+  if (state.targetZoom < 1.35) state.targetZoom = 1.45;
+  updateHudCoord();
+}
+
+function openConstellationDetail(c, flyTo = true) {
+  state.selectedConst = c;
+  if (flyTo) {
+    flyToConstellation(c);
+  }
+  if (window.innerWidth <= 768) {
+    document.getElementById("sidebarLeft").classList.add("collapsed");
+    document.getElementById("toggleSidebarBtn").classList.remove("active");
+  }
+
+  // 徽章区域
+  const badgesEl = document.getElementById("drawerBadges");
+  let badgesHtml = `<span class="badge badge-iau">IAU: ${c.id}</span>`;
+  badgesHtml += `<span class="badge badge-rank">天区面积第 ${c.areaRank} / 88 位</span>`;
+  if (c.cat.includes("zodiac")) {
+    badgesHtml += `<span class="badge badge-zodiac">黄道十三星座</span>`;
+  } else if (c.cat.includes("ptolemy")) {
+    badgesHtml += `<span class="badge badge-iau">托勒密古星表</span>`;
+  } else if (c.cat.includes("lacaille")) {
+    badgesHtml += `<span class="badge badge-iau">拉卡伊仪器星座</span>`;
+  }
+  badgesEl.innerHTML = badgesHtml;
+
+  document.getElementById("drawerTitleCn").textContent = c.cn;
+  document.getElementById("drawerTitleLatin").textContent = `${c.latin} · ${c.en}`;
+
+  // 组装主体百科卡片
+  let html = `
+    <div class="brightest-box">
+      <div class="brightest-header">
+        <span class="brightest-tag">最亮恒星 (Brightest Star)</span>
+        <span style="font-size:11px;color:var(--warm);">${c.brightest.bayer}</span>
+      </div>
+      <div class="brightest-name">${c.brightest.cn} <span style="font-size:12.5px;font-weight:400;color:var(--text-muted);">(${c.brightest.en})</span></div>
+      <div class="brightest-meta">
+        <span>视星等: <strong>${c.brightest.mag} mag</strong></span>
+        <span>距地球: <strong>${c.brightest.dist}</strong></span>
+      </div>
+    </div>
+  `;
+
+  // 若属于黄道13星座，展示天文 vs 占星日期对照
+  if (c.zodiacInfo) {
+    html += `
+      <div class="zodiac-compare">
+        <div class="info-card-title" style="color:var(--text-main);">占星历法 vs 真实天文太阳过境</div>
+        <div class="compare-grid">
+          <div class="compare-cell">
+            <label>占星学日期 (回归黄道)</label>
+            <strong>${c.zodiacInfo.astroDate}</strong>
+          </div>
+          <div class="compare-cell">
+            <label>太阳实际经过日期 (恒星黄道)</label>
+            <strong style="color:var(--accent-strong);">${c.zodiacInfo.astroDateReal}</strong>
+          </div>
+        </div>
+        <div class="precession-note">
+          由于地球自转轴存在约 25,772 年周期的“岁差”摆动，两千多年前定下的占星日期与如今太阳在星空中的真实位置已不再重合。
+        </div>
+      </div>
+    `;
+  }
+
+  // 起源与历史
+  html += `
+    <div class="info-card">
+      <div class="info-card-title">星座起源与命名历史</div>
+      <p>${c.origin}</p>
+    </div>
+  `;
+
+  // 神话故事
+  html += `
+    <div class="info-card">
+      <div class="info-card-title">神话故事与文化意象</div>
+      <p>${c.myth}</p>
+    </div>
+  `;
+
+  // 主要成员恒星列表
+  const namedList = c.stars.filter(s => s[3]);
+  if (namedList.length > 0) {
+    html += `
+      <div class="info-card">
+        <div class="info-card-title">主要构成亮星 (${namedList.length} 颗命名星)</div>
+        <div class="star-chips">
+          ${namedList.map(s => `
+            <div class="star-chip">
+              <span style="color:${getSpectralColor(s[5])};">●</span>
+              <strong>${s[3]}</strong>
+              <small>${s[4]} · ${s[2]}等</small>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  // 天文坐标与观测参数
+  html += `
+    <div class="meta-grid">
+      <div class="meta-item">
+        <label>中心天球坐标</label>
+        <span>RA ${c.ra.toFixed(1)}h / Dec ${c.dec >= 0 ? "+" : ""}${c.dec}°</span>
+      </div>
+      <div class="meta-item">
+        <label>最佳观测季节</label>
+        <span>${c.season}</span>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("drawerBody").innerHTML = html;
+  detailDrawer.classList.add("open");
+  canvasControls.classList.add("drawer-shifted");
+}
+
+document.getElementById("closeDrawerBtn").addEventListener("click", closeDetailDrawer);
+
+document.getElementById("btnFlyToConst").addEventListener("click", () => {
+  if (state.selectedConst) flyToConstellation(state.selectedConst);
+});
+
+function navigateConstellation(step) {
+  const list = getActiveConstellationList();
+  if (!list.length) return;
+  const idx = state.selectedConst ? list.findIndex(c => c.id === state.selectedConst.id) : -1;
+  const nextIdx = idx === -1 ? 0 : (idx + step + list.length) % list.length;
+  openConstellationDetail(list[nextIdx], true);
+}
+document.getElementById("btnPrevConst").addEventListener("click", () => navigateConstellation(-1));
+document.getElementById("btnNextConst").addEventListener("click", () => navigateConstellation(1));
+
+/**
+ * ============================================================================
+ * UI 控件事件绑定 (搜索、图层过滤、模式切换、快捷控制、概念科普)
+ * ============================================================================
+ */
+const toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
+toggleSidebarBtn.addEventListener("click", () => {
+  const sidebar = document.getElementById("sidebarLeft");
+  const isCollapsed = sidebar.classList.toggle("collapsed");
+  toggleSidebarBtn.classList.toggle("active", !isCollapsed);
+});
+
+document.getElementById("btnMode3D").addEventListener("click", function() {
+  state.mode = "3d";
+  this.classList.add("active");
+  document.getElementById("btnMode2D").classList.remove("active");
+});
+
+document.getElementById("btnMode2D").addEventListener("click", function() {
+  state.mode = "2d";
+  pauseAutoRotate();
+  this.classList.add("active");
+  document.getElementById("btnMode3D").classList.remove("active");
+});
+
+// 画布快捷控制 (缩放、复位、自动巡天)
+function adjustZoom(factor) {
+  if (state.mode === "3d") {
+    state.targetZoom = Math.max(0.65, Math.min(3.2, state.targetZoom * factor));
+  } else {
+    state.targetZoom2D = Math.max(0.75, Math.min(3.5, state.targetZoom2D * factor));
+  }
+}
+document.getElementById("btnZoomIn").addEventListener("click", () => adjustZoom(1.2));
+document.getElementById("btnZoomOut").addEventListener("click", () => adjustZoom(0.83));
+document.getElementById("btnResetView").addEventListener("click", () => {
+  pauseAutoRotate();
+  if (state.mode === "3d") {
+    state.targetRa = 5.55;
+    state.targetDec = 8.0;
+    state.targetZoom = 1.15;
+  } else {
+    state.targetPanX = 0;
+    state.targetPanY = 0;
+    state.targetZoom2D = 1.0;
+  }
+});
+const btnAutoRotate = document.getElementById("btnAutoRotate");
+btnAutoRotate.addEventListener("click", () => {
+  state.autoRotate = !state.autoRotate;
+  btnAutoRotate.classList.toggle("active", state.autoRotate);
+  if (state.autoRotate && state.mode === "2d") {
+    state.mode = "3d";
+    document.getElementById("btnMode3D").classList.add("active");
+    document.getElementById("btnMode2D").classList.remove("active");
+  }
+});
+
+// 图层开关
+document.getElementById("chkLines").addEventListener("change", e => state.showLines = e.target.checked);
+document.getElementById("chkBounds").addEventListener("change", e => state.showBounds = e.target.checked);
+document.getElementById("chkConstNames").addEventListener("change", e => {
+  state.showConstNames = e.target.checked;
+  document.getElementById("nameLangGroup").classList.toggle("disabled", !state.showConstNames);
+});
+document.getElementById("chkStarNames").addEventListener("change", e => state.showStarNames = e.target.checked);
+document.getElementById("chkEcliptic").addEventListener("change", e => state.showEcliptic = e.target.checked);
+document.getElementById("chkMilkyWay").addEventListener("change", e => state.showMilkyWay = e.target.checked);
+document.getElementById("chkGrid").addEventListener("change", e => state.showGrid = e.target.checked);
+
+// 标签语言切换
+document.querySelectorAll("#nameLangGroup .pill-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#nameLangGroup .pill-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.nameLang = btn.dataset.lang;
+  });
+});
+
+// 星等滑块
+const magSlider = document.getElementById("magSlider");
+const magValText = document.getElementById("magValText");
+magSlider.addEventListener("input", () => {
+  state.maxMag = parseFloat(magSlider.value);
+  let desc = "暗夜星空";
+  if (state.maxMag <= 2.5) desc = "强光污染都市";
+  else if (state.maxMag <= 3.5) desc = "城市夜空";
+  else if (state.maxMag <= 4.5) desc = "郊区夜空";
+  else if (state.maxMag >= 6.0) desc = "极致无光害星空";
+  magValText.textContent = `Mag ${state.maxMag.toFixed(1)} (${desc})`;
+});
+
+// 文化与天文族系筛选 & 统计数量
+function initCategoryCounts() {
+  const counts = {
+    all: FULL_88_CONSTELLATIONS.length,
+    zodiac: FULL_88_CONSTELLATIONS.filter(c => c.cat.includes("zodiac")).length,
+    ptolemy: FULL_88_CONSTELLATIONS.filter(c => c.cat.includes("ptolemy")).length,
+    circumpolar: FULL_88_CONSTELLATIONS.filter(c => c.cat.includes("circumpolar")).length,
+    southern: FULL_88_CONSTELLATIONS.filter(c => c.cat.includes("southern")).length,
+    lacaille: FULL_88_CONSTELLATIONS.filter(c => c.cat.includes("lacaille")).length
+  };
+  document.getElementById("cntAll").textContent = counts.all;
+  document.getElementById("cntZodiac").textContent = counts.zodiac;
+  document.getElementById("cntPtolemy").textContent = counts.ptolemy;
+  document.getElementById("cntCircumpolar").textContent = counts.circumpolar;
+  document.getElementById("cntSouthern").textContent = counts.southern;
+  document.getElementById("cntLacaille").textContent = counts.lacaille;
+}
+
+const catStatusText = document.getElementById("catStatusText");
+document.querySelectorAll("#catGrid .cat-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#catGrid .cat-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.categoryFilter = btn.dataset.cat;
+    const count = getActiveConstellationList().length;
+    catStatusText.textContent = `${count} / ${FULL_88_CONSTELLATIONS.length}`;
+  });
+});
+
+// 搜索功能（支持搜星座中文名、拉丁名、英文名、缩写，以及星座内所有命名恒星）
+const searchInput = document.getElementById("searchInput");
+const searchResults = document.getElementById("searchResults");
+const searchClearBtn = document.getElementById("searchClearBtn");
+let searchActiveIdx = -1;
+
+function selectSearchResult(id) {
+  const found = FULL_88_CONSTELLATIONS.find(c => c.id === id);
+  if (found) {
+    openConstellationDetail(found, true);
+    searchResults.classList.remove("open");
+    searchInput.value = "";
+    searchClearBtn.classList.remove("visible");
+    searchActiveIdx = -1;
+  }
+}
+
+searchInput.addEventListener("input", () => {
+  const raw = searchInput.value;
+  searchClearBtn.classList.toggle("visible", raw.length > 0);
+  const q = raw.trim().toLowerCase();
+  searchActiveIdx = -1;
+  if (!q) {
+    searchResults.classList.remove("open");
+    return;
+  }
+  const matches = [];
+  for (let i = 0; i < FULL_88_CONSTELLATIONS.length; i++) {
+    const c = FULL_88_CONSTELLATIONS[i];
+    const constMatch =
+      c.cn.toLowerCase().includes(q) ||
+      c.latin.toLowerCase().includes(q) ||
+      c.en.toLowerCase().includes(q) ||
+      c.id.toLowerCase().includes(q);
+    const matchedStar = c.stars.find(
+      s => (s[3] && s[3].toLowerCase().includes(q)) || (s[4] && s[4].toLowerCase().includes(q))
+    );
+    const brightestMatch =
+      c.brightest.cn.toLowerCase().includes(q) ||
+      c.brightest.en.toLowerCase().includes(q);
+
+    if (constMatch || matchedStar || brightestMatch) {
+      const starHint = matchedStar ? matchedStar[3] : c.brightest.cn;
+      matches.push({ c, starHint });
+      if (matches.length >= 12) break;
+    }
+  }
+
+  if (matches.length === 0) {
+    searchResults.innerHTML = `<div class="search-item" style="color:var(--text-muted);cursor:default;">未找到匹配的星座或恒星</div>`;
+  } else {
+    searchResults.innerHTML = matches.map(({ c, starHint }) => `
+      <div class="search-item" data-id="${c.id}">
+        <div>
+          <strong>${c.cn}</strong> <small>${c.latin} (${c.id})</small>
+        </div>
+        <small style="color:var(--warm);">${starHint}</small>
+      </div>
+    `).join("");
+  }
+  searchResults.classList.add("open");
+});
+
+searchInput.addEventListener("keydown", e => {
+  const items = Array.from(searchResults.querySelectorAll(".search-item[data-id]"));
+  if (!searchResults.classList.contains("open") || !items.length) return;
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    searchActiveIdx = (searchActiveIdx + 1) % items.length;
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    searchActiveIdx = (searchActiveIdx - 1 + items.length) % items.length;
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    const target = items[searchActiveIdx >= 0 ? searchActiveIdx : 0];
+    if (target) selectSearchResult(target.dataset.id);
+    return;
+  } else {
+    return;
+  }
+  items.forEach((el, i) => el.classList.toggle("kb-active", i === searchActiveIdx));
+  if (items[searchActiveIdx]) items[searchActiveIdx].scrollIntoView({ block: "nearest" });
+});
+
+searchClearBtn.addEventListener("click", () => {
+  searchInput.value = "";
+  searchClearBtn.classList.remove("visible");
+  searchResults.classList.remove("open");
+  searchInput.focus();
+});
+
+searchResults.addEventListener("click", e => {
+  const item = e.target.closest(".search-item");
+  if (!item || !item.dataset.id) return;
+  selectSearchResult(item.dataset.id);
+});
+
+document.addEventListener("click", e => {
+  if (!e.target.closest(".search-box")) {
+    searchResults.classList.remove("open");
+  }
+});
+
+// 概念科普模态窗
+const conceptModal = document.getElementById("conceptModal");
+document.getElementById("btnConceptHelp").addEventListener("click", () => conceptModal.classList.add("open"));
+document.getElementById("closeModalBtn").addEventListener("click", () => conceptModal.classList.remove("open"));
+conceptModal.addEventListener("click", e => {
+  if (e.target === conceptModal) conceptModal.classList.remove("open");
+});
+
+// 全局快捷键 (/ 聚焦搜索, Esc 关闭弹窗/抽屉)
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement !== searchInput) {
+    e.preventDefault();
+    const sidebar = document.getElementById("sidebarLeft");
+    if (sidebar.classList.contains("collapsed")) {
+      sidebar.classList.remove("collapsed");
+      toggleSidebarBtn.classList.add("active");
+    }
+    searchInput.focus();
+  } else if (e.key === "Escape") {
+    if (searchResults.classList.contains("open")) {
+      searchResults.classList.remove("open");
+    } else if (conceptModal.classList.contains("open")) {
+      conceptModal.classList.remove("open");
+    } else if (detailDrawer.classList.contains("open")) {
+      closeDetailDrawer();
+    }
+  }
+});
+
+// 启动初始化与渲染
+function init() {
+  initCategoryCounts();
+  updateHudCoord();
+  requestAnimationFrame(render);
+}
+init();
+</script>
+</body>
+</html>
