@@ -11,7 +11,8 @@ src/main/java/my/utm/springthymeleaf/
 │   ├── C00_HomeController.java
 │   ├── C01_RoutingDemoController.java
 │   ├── C02_ExpressionDemoController.java
-│   └── C03_AttributeDemoController.java
+│   ├── C03_AttributeDemoController.java
+│   └── C04_UtilityObjectDemoController.java
 ├── service/                                 # Business logic layer (@Service).
 │   └── DemoItemService.java
 ├── repository/                              # Data access contracts and storage implementations (@Repository).

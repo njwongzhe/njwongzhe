@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>01 - #strings, #objects &amp; #bools</title>
+</head>
+
+<body>
+    <p><a href="/"><button type="button">&larr; Back</button></a></p>
+
+    <!-- ============================================================ -->
+    <!-- Expression Utility Objects: #strings, #objects & #bools      -->
+    <!-- ============================================================ -->
+
+    <!-- 1. #strings - Trimming, Case & Inspection -->
+    <!-- Usage: #strings provides null-safe string helpers such as trim, toUpperCase, length, and contains. -->
+    <p th:text="${#strings.trim(rawText)}">Trimmed text</p>
+    <p th:text="${#strings.toUpperCase(#strings.trim(rawText))}">UPPERCASE</p>
+    <p th:text="${#strings.toLowerCase(#strings.trim(rawText))}">lowercase</p>
+    <p th:text="|Length: ${#strings.length(#strings.trim(rawText))}|">Length</p>
+    <p th:text="|Contains 'Boot': ${#strings.contains(rawText, 'Boot')}|">Contains</p>
+    <p th:text="${#strings.replace(#strings.trim(rawText), 'Spring Boot', 'Spring Web MVC')}">Replaced</p>
+
+    <!-- 2. #strings - Default Fallback for Null or Empty Strings -->
+    <!-- Usage: #strings.defaultString(target, defaultValue) returns defaultValue when target is null. -->
+    <p th:text="${#strings.defaultString(nullableValue, 'Fallback String')}">Default</p>
+
+    <!-- 3. #objects - Null-Safe Fallback -->
+    <!-- Usage: #objects.nullSafe(target, defaultValue) works with any object type, not just strings. -->
+    <p th:text="${#objects.nullSafe(nullableValue, 'Default Object Value')}">Null-safe</p>
+
+    <!-- 4. #bools - Boolean & Array Evaluation -->
+    <!-- Usage: #bools.isTrue(val) evaluates truthiness; #bools.arrayAnd(arr) checks if all elements are true. -->
+    <p th:text="|isReady: ${#bools.isTrue(isReady)}|">true</p>
+    <p th:text="|All flags true: ${#bools.arrayAnd(flags)}|">false</p>
+    <p th:text="|Any flag true: ${#bools.arrayOr(flags)}|">true</p>
+</body>
+
+</html>

@@ -42,7 +42,11 @@ class SpringThymeleafApplicationTests {
             "/attributes/conditional",
             "/attributes/each",
             "/attributes/form",
-            "/attributes/fragment"
+            "/attributes/fragment",
+            "/utilities/strings-objects",
+            "/utilities/numbers-aggregates",
+            "/utilities/collections-arrays",
+            "/utilities/dates-temporals"
         };
         for (String route : routes) {
             mockMvc.perform(get(route)).andExpect(status().isOk());

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>03 - #lists, #sets, #maps &amp; #arrays</title>
+</head>
+
+<body>
+    <p><a href="/"><button type="button">&larr; Back</button></a></p>
+
+    <!-- ============================================================ -->
+    <!-- Expression Utility Objects: #lists, #sets, #maps & #arrays   -->
+    <!-- ============================================================ -->
+
+    <!-- 1. #lists - Size, Empty Check, Contains & Sorting -->
+    <!-- Usage: #lists inspects and sorts java.util.List instances without mutating the original list. -->
+    <p th:text="|Items count: ${#lists.size(items)}|">0</p>
+    <p th:text="|Items empty: ${#lists.isEmpty(items)}|">false</p>
+    <p th:text="|Tags contains 'Java': ${#lists.contains(tags, 'Java')}|">true</p>
+    <p th:text="|Sorted tags: ${#lists.sort(tags)}|">[Java, Spring, Thymeleaf]</p>
+
+    <!-- 2. #sets - Set Size & Membership -->
+    <!-- Usage: #sets provides size, isEmpty, contains, and conversion helpers for java.util.Set. -->
+    <p th:text="|Roles count: ${#sets.size(uniqueRoles)}|">2</p>
+    <p th:text="|Has ADMIN role: ${#sets.contains(uniqueRoles, 'ADMIN')}|">true</p>
+
+    <!-- 3. #maps - Map Size & Key Lookup -->
+    <!-- Usage: #maps checks map size, emptiness, keys (containsKey), and values (containsValue). -->
+    <p th:text="|Map entries: ${#maps.size(roleLabels)}|">2</p>
+    <p th:text="|Has STUDENT key: ${#maps.containsKey(roleLabels, 'STUDENT')}|">true</p>
+
+    <!-- 4. #arrays - Array Length & Membership -->
+    <!-- Usage: #arrays provides length, isEmpty, and contains helpers for Java arrays. -->
+    <p th:text="|Array length: ${#arrays.length(codes)}|">3</p>
+    <p th:text="|Contains CS202: ${#arrays.contains(codes, 'CS202')}|">true</p>
+</body>
+
+</html>
