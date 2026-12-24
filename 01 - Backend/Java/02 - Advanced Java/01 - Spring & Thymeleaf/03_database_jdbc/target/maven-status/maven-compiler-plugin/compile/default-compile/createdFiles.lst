@@ -1,0 +1,9 @@
+my\utm\jdbc\DatabaseJdbcApplication.class
+my\utm\jdbc\model\Slot.class
+my\utm\jdbc\retrieve\JdbcSlotRepository.class
+my\utm\jdbc\retrieve\SlotRepository.class
+my\utm\jdbc\connection\C02_AutoDataSourceCheck.class
+my\utm\jdbc\connection\C01_ManualConnectionDemo.class
+my\utm\jdbc\execution\E01_StatementExecutionDemo.class
+my\utm\jdbc\execution\E02_PreparedStatementDemo.class
+my\utm\jdbc\retrieve\R01_ResultSetDemo.class

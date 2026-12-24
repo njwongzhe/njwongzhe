@@ -111,3 +111,6 @@ java -jar target/<filename>.jar
 ## 4.0 - Projects in This Directory
 
 - **[01_basic_spring_thymeleaf](./01_basic_spring_thymeleaf/README.md)**: A complete, runnable Spring Web MVC and Thymeleaf campus booking system (`campus-mvc`) demonstrating layered architecture, form validation, Post/Redirect/Get (PRG), reusable fragments, and externalized messages.
+- **[02_dependency_injection](./02_dependency_injection/README.md)**: A runnable Spring Web MVC & Thymeleaf reference project demonstrating IoC, Spring Beans, constructor/setter/field injection, `@Configuration` + `@Bean`, `@Primary` / `@Qualifier`, and the Campus Booking System (`BookingSlot`) layered wiring flow.
+- **[03_database_jdbc](./03_database_jdbc/README.md)**: A clean, runnable JDBC and Spring Boot `DataSource` (HikariCP) reference covering Week 10 (JDBC architecture, manual vs. auto connection, `Statement` vs. `PreparedStatement` for SQL injection prevention, and `ResultSet` mapping to `List<Slot>`).
+- **[04_database_jpa_hibernate](./04_database_jpa_hibernate/README.md)**: A clean, runnable Spring Data JPA and Hibernate reference covering Week 11 (ORM, JPA/Hibernate/JDBC stack, entity & relationship mapping, derived queries, JPQL `@Query`, and `@Transactional`).

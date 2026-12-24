@@ -1,0 +1,5 @@
+my\utm\di\model\BookingSlot.class
+my\utm\di\config\AppConfig.class
+my\utm\di\DependencyInjectionApplication.class
+my\utm\di\repository\BookingSlotRepository.class
+my\utm\di\controller\BookingSlotController.class

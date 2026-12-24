@@ -1,0 +1,11 @@
+my\utm\jpa\repository\BookingRepository.class
+my\utm\jpa\DatabaseJpaApplication.class
+my\utm\jpa\model\Booking.class
+my\utm\jpa\model\Student.class
+my\utm\jpa\model\BookingStatus.class
+my\utm\jpa\repository\SlotRepository.class
+my\utm\jpa\model\Slot.class
+my\utm\jpa\repository\StudentRepository.class
+my\utm\jpa\service\SlotService.class
+my\utm\jpa\service\BookingService.class
+my\utm\jpa\model\SlotStatus.class

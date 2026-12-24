@@ -1,0 +1,5 @@
+# Created at 2026-12-24T14:47:15.760
+Boot Manifest-JAR contains absolute paths in classpath 'E:\Github\njwongzhe\01 - Backend\Java\02 - Advanced Java\01 - Spring & Thymeleaf\04_database_jpa_hibernate\target\test-classes'
+Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
+'other' has different root
+

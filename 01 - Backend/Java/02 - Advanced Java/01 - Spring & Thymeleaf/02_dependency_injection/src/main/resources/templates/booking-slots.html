@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CBS - Available Booking Slots (DI Demo)</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #1f2937; }
+        .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; background: #f9fafb; }
+        .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px; background: #dcfce7; color: #166534; font-size: 0.85rem; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <!-- Display the greeting supplied by BookingGreetingHelper (@Bean). -->
+    <h1 th:text="${welcomeMessage}">Welcome to Campus Booking System</h1>
+
+    <div class="card">
+        <h2>Available Booking Slots</h2>
+        <!-- Iterate over available BookingSlot objects filtered by BookingSlotService. -->
+        <ul>
+            <li th:each="slot : ${slots}">
+                Slot #<strong th:text="${slot.id}">1</strong> —
+                <span class="badge" th:text="${slot.status}">Available</span>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h3>DI Wiring Summary</h3>
+        <p><strong>Active Notification Bean:</strong> <span th:text="${notificationChannel}">SMS</span></p>
+        <p><strong>Startup Wiring:</strong> <code>BookingSlotRepository</code> → <code>BookingSlotService</code> → <code>BookingSlotController</code></p>
+        <p><strong>Request Flow:</strong> Browser → <code>BookingSlotController</code> → <code>BookingSlotService</code> → <code>BookingSlotRepository</code></p>
+    </div>
+</body>
+</html>

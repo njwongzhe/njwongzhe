@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Injection Techniques Comparison</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #1f2937; }
+        table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; }
+        th, td { border: 1px solid #d1d5db; padding: 0.6rem 0.75rem; text-align: left; }
+        th { background: #f3f4f6; }
+        .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; background: #f9fafb; }
+        a { color: #2563eb; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <h1>Three Common Injection Techniques</h1>
+
+    <div class="card">
+        <p><strong>1. Constructor Injection (Recommended):</strong> <span th:text="${constructorResult}">Result</span></p>
+        <p><strong>2. Setter Injection (@Primary):</strong> <span th:text="${setterResult}">Result</span></p>
+        <p><strong>3. Field Injection (@Qualifier):</strong> <span th:text="${fieldResult}">Result</span></p>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Criterion</th>
+                <th>Constructor</th>
+                <th>Setter</th>
+                <th>Field</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Injection timing</td>
+                <td>During construction</td>
+                <td>After construction</td>
+                <td>After construction</td>
+            </tr>
+            <tr>
+                <td><code>final</code> field</td>
+                <td>Yes</td>
+                <td>No</td>
+                <td>No</td>
+            </tr>
+            <tr>
+                <td>Dependency visibility</td>
+                <td>Explicit</td>
+                <td>Explicit</td>
+                <td>Less explicit</td>
+            </tr>
+            <tr>
+                <td>Unit testing</td>
+                <td>Easy</td>
+                <td>Easy</td>
+                <td>Less convenient</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p><a th:href="@{/slots}">← Back to Available Booking Slots</a></p>
+</body>
+</html>
