@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90" width="120" height="90">
+  <style>
+    .text {
+      fill: #24292f;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .icon-fill {
+      fill: #00C882;
+    }
+    @media (prefers-color-scheme: dark) {
+      .text {
+        fill: #c9d1d9;
+      }
+      .icon-fill {
+        fill: #00E599;
+      }
+    }
+  </style>
+  
+  <!-- Icon container -->
+  <svg x="40" y="8" width="40" height="40" viewBox="0 0 24 24">
+    <g class="icon-fill"><title>Neon</title><path d="M24 0V24l-9.365-8.045V24H0V0ZM2.942 21.087h8.751V9.563l9.365 8.204V2.919L2.942 2.914Z"/></g>
+  </svg>
+  
+  <!-- Label -->
+  <text class="text" x="60" y="70" text-anchor="middle">Neon</text>
+</svg>

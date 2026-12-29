@@ -48,6 +48,7 @@ const items = [
   { id: 'django', name: 'Django', category: 'backend', url: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/django/django-plain.svg', type: 'original' },
   { id: 'flask', name: 'Flask', category: 'backend', url: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/flask/flask-original.svg', type: 'original' },
   { id: 'spring', name: 'Spring Boot', category: 'backend', url: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/spring/spring-original.svg', type: 'original' },
+  { id: 'thymeleaf', name: 'Thymeleaf', category: 'backend', url: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/thymeleaf/thymeleaf-original.svg', type: 'original' },
   { id: 'dotnet', name: '.NET', category: 'backend', url: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/dotnetcore/dotnetcore-original.svg', type: 'original' },
   { id: 'laravel', name: 'Laravel', category: 'backend', url: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/laravel/laravel-original.svg', type: 'original' },
   { id: 'symfony', name: 'Symfony', category: 'backend', url: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/symfony/symfony-original.svg', type: 'original' },
@@ -61,6 +62,7 @@ const items = [
   { id: 'supabase', name: 'Supabase', category: 'databases', url: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/supabase/supabase-original.svg', type: 'original' },
   { id: 'firebase', name: 'Firebase', category: 'databases', url: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/firebase/firebase-original.svg', type: 'original' },
   { id: 'mongodb', name: 'MongoDB', category: 'databases', url: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mongodb/mongodb-original.svg', type: 'original' },
+  { id: 'neon', name: 'Neon', category: 'databases', url: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/neon.svg', type: 'simpleicon', color: '#00C882', darkColor: '#00E599' },
 
   // 5. Cloud
   { id: 'aws', name: 'AWS', category: 'cloud', url: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-original-wordmark.svg', type: 'original' },
@@ -335,7 +337,7 @@ function generateReadme() {
 
   const matrixRows = [
     { name: 'C Family', languages: ['c', 'cplusplus', 'csharp'], frameworks: ['dotnet'] },
-    { name: 'Java', languages: ['java'], frameworks: ['spring'] },
+    { name: 'Java', languages: ['java'], frameworks: ['spring', 'thymeleaf'] },
     { name: 'Python', languages: ['python'], frameworks: ['fastapi', 'django', 'flask'] },
     { name: 'PHP', languages: ['php'], frameworks: ['laravel', 'symfony', 'php-slim'] },
     { name: 'Go', languages: ['go'], frameworks: [] },
@@ -343,7 +345,7 @@ function generateReadme() {
     { name: 'Web', languages: ['html5', 'css3', 'javascript', 'typescript'], frameworks: ['react', 'nextjs', 'vuejs', 'angular', 'nodejs', 'nestjs', 'tailwindcss', 'bootstrap', 'jquery'] },
     { name: 'Cross-Platform', languages: ['dart'], frameworks: ['flutter', 'reactnative', 'electron'] },
     { name: 'Native Mobile', languages: ['swift', 'kotlin'], frameworks: ['androidstudio', 'xcode'] },
-    { name: 'Database', languages: ['mysql', 'postgresql', 'sqlite', 'prisma'], frameworks: ['supabase', 'firebase', 'mongodb'] },
+    { name: 'Database', languages: ['mysql', 'postgresql', 'sqlite', 'prisma'], frameworks: ['supabase', 'firebase', 'mongodb', 'neon'] },
     { name: 'Cloud', languages: [], frameworks: ['aws', 'googlecloud', 'azure', 'cloudflare', 'vercel'] },
     { name: 'Developer Tools', languages: [], frameworks: ['git', 'github', 'docker', 'figma', 'postman'] },
     { name: 'IDE / Editor', languages: [], frameworks: ['vscode', 'visualstudio', 'cursor', 'antigravity', 'codex', 'claude', 'claudecode'] },
