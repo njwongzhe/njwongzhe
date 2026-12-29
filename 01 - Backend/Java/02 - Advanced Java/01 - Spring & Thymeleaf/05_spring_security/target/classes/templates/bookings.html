@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>My Bookings</title>
+</head>
+<body>
+    <nav>
+        <a th:href="@{/slots}">View Slots</a>
+        <a sec:authorize="hasRole('STUDENT')" th:href="@{/bookings}">My Bookings</a>
+        <a th:href="@{/profile}">Profile</a>
+    </nav>
+
+    <h1>My Bookings</h1>
+    <p>Student account: <strong th:text="${username}">student</strong></p>
+
+    <ul>
+        <li th:each="booking : ${bookings}">
+            <span th:text="${booking.slotTitle}">Slot</span>
+            (<span th:text="${booking.cancelled ? 'CANCELLED' : 'CONFIRMED'}">CONFIRMED</span>)
+            <form th:if="${!booking.cancelled}" th:action="@{/bookings/{id}/cancel(id=${booking.id})}" method="post">
+                <button type="submit">Cancel</button>
+            </form>
+        </li>
+    </ul>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Logout</button>
+    </form>
+</body>
+</html>

@@ -1,0 +1,9 @@
+my\utm\security\controller\AuthController.class
+my\utm\security\config\SecurityConfig.class
+my\utm\security\model\UserAccount.class
+my\utm\security\controller\CbsController.class
+my\utm\security\service\CustomUserDetailsService.class
+my\utm\security\SpringSecurityApplication.class
+my\utm\security\repository\UserAccountRepository.class
+my\utm\security\model\BookingRecord.class
+my\utm\security\service\BookingService.class

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Consultation Slots</title>
+</head>
+<body>
+    <!-- Role-Based Navigation Bar -->
+    <!-- Hiding links only affects the UI while the server still enforces URL authorization rules. -->
+    <nav>
+        <a th:href="@{/slots}">View Slots</a>
+        <a sec:authorize="hasRole('STUDENT')" th:href="@{/bookings}">My Bookings</a>
+        <a sec:authorize="hasRole('STAFF')" th:href="@{/staff/slots}">Manage Slots</a>
+        <a th:href="@{/profile}">Profile</a>
+    </nav>
+
+    <h1>Consultation Slots</h1>
+    <p>Signed in as: <strong th:text="${username}">user</strong></p>
+
+    <!-- Logout Must Use POST so Spring Security Clears the SecurityContext and Invalidates the Session -->
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Logout</button>
+    </form>
+</body>
+</html>

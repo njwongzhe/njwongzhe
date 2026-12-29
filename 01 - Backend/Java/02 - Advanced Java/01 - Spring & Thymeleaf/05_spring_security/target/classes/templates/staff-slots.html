@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Consultation Slots</title>
+</head>
+<body>
+    <nav>
+        <a th:href="@{/slots}">View Slots</a>
+        <a sec:authorize="hasRole('STAFF')" th:href="@{/staff/slots}">Manage Slots</a>
+        <a th:href="@{/profile}">Profile</a>
+    </nav>
+
+    <h1>Staff Slot Management</h1>
+    <p>Staff account: <strong th:text="${username}">staff</strong></p>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Logout</button>
+    </form>
+</body>
+</html>
